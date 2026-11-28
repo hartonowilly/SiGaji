@@ -314,6 +314,7 @@ function karMobileCardHtml(k){
     +'<div class="hp-person-card-stats">'
     +'<span class="bdg b-info">PTKP '+escapeHtml(k.ptkp||'-')+'</span>'
     +'<span class="bdg">Cuti '+s+'/'+kuotaCut+'</span>'
+    +(typeof sigajiKarPerluSaldoPphLama==='function'&&sigajiKarPerluSaldoPphLama(k,yrKar)?'<span class="bdg b-warn">PPh PT lama</span>':'')
     +telBtn+waBtn+'</div>'
     +'<div class="hp-person-card-detail fl gap1 flex-wrap">'+detailAksi+'</div></div>';
 }

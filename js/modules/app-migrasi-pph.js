@@ -77,7 +77,11 @@ function renderMigrasiPphSaldo(){
     if(s.bruto>0||s.pph>0||s.iuran_jht_jp>0)withSaldo++;
   });
   var sum=document.getElementById('migrasi-pph-ringkasan');
-  if(sum)sum.textContent=withSaldo+' / '+list.length+' karyawan punya saldo '+thn;
+  var perlu=0;
+  list.forEach(function(k){
+    if(typeof sigajiKarPerluSaldoPphLama==='function'&&sigajiKarPerluSaldoPphLama(k,thn))perlu++;
+  });
+  if(sum)sum.textContent=withSaldo+' / '+list.length+' karyawan punya saldo '+thn+(perlu?' · '+perlu+' masuk tengah tahun belum isi PPh PT lama':'');
   if(!list.length){
     wrap.innerHTML='<div class="u-muted-12">Belum ada karyawan. Import Excel atau tambah di Master Karyawan.</div>';
     return;
@@ -91,7 +95,9 @@ function renderMigrasiPphSaldo(){
       if(typeof periodeTumpangSaldoMigrasi==='function'&&periodeTumpangSaldoMigrasi(k,per))tumpang++;
     });
     if(tumpang)sd+=(sd?' · ':'')+'peringatan: '+tumpang+' periode SiGaji tumpang saldo (YTD memakai saldo, bukan gaji periode itu)';
-    return '<tr>'
+    var perlu=typeof sigajiKarPerluSaldoPphLama==='function'&&sigajiKarPerluSaldoPphLama(k,thn);
+    if(perlu)sd+=(sd?' · ':'')+'perlu isi PPh PT lama (bukti potong)';
+    return '<tr'+(perlu?' class="pg-row-neto-neg"':'')+'>'
       +'<td class="fw-600">'+escapeHtml(k.nik)+'</td>'
       +'<td>'+escapeHtml(k.nama||'')+'</td>'
       +'<td>'+(tb?'<span class="bdg b-warn">'+escapeHtml(tb)+'</span>':'<span class="bdg b-ok">Aktif</span>')+'</td>'
@@ -143,8 +149,9 @@ function exportMigrasiPphTemplate(){
     var note=XLSX.utils.aoa_to_sheet([
       ['PETUNJUK MIGRASI SALDO PPh'],
       ['Tahun pajak: '+thn],
-      ['Isi total bruto PPh 21, PPh terpotong, dan iuran JHT+JP karyawan dari payroll manual (Jan s/d bulan di kolom S/d bulan).'],
-      ['Jangan buat periode gaji Jan-Apr di SiGaji jika memakai saldo ini (hindari double).'],
+      ['Isi total bruto PPh 21, PPh terpotong, dan iuran JHT+JP karyawan dari bukti potong / A1 PT lama (Jan s/d bulan di kolom S/d bulan).'],
+      ['Contoh: masuk Maret setelah kerja Jan–Feb di PT lain → S/d bulan = 2. Jangan buat periode gaji Jan–Feb di SiGaji.'],
+      ['Bisa juga diisi per orang di profil karyawan. Jangan buat periode gaji bulan yang sama di SiGaji (hindari double).'],
       ['Resign: isi Tgl berhenti — NIK sama seperti payroll lama, jangan buat karyawan baru.'],
       ['Status: Aktif atau Resign (opsional).']
     ]);
@@ -262,9 +269,99 @@ function clearMigrasiPphSaldoTahun(){
   renderMigrasiPphSaldo();
   toast(n?('Saldo '+thn+' dihapus ('+n+' karyawan)'):'Tidak ada saldo untuk tahun ini');
 }
+function spPphLamaTahunDariMasuk(){
+  var masuk=document.getElementById('sp-masuk-f');
+  var iso=masuk&&masuk.value?String(masuk.value).slice(0,10):'';
+  var y=parseInt(iso.slice(0,4),10);
+  if(y>=2000)return y;
+  return new Date().getFullYear();
+}
+function fillSpPphLamaFields(k){
+  var thnEl=document.getElementById('sp-pph-lama-thn');
+  var sdEl=document.getElementById('sp-pph-lama-sd');
+  var bEl=document.getElementById('sp-pph-lama-bruto');
+  var pEl=document.getElementById('sp-pph-lama-pph');
+  var iEl=document.getElementById('sp-pph-lama-iuran');
+  var cEl=document.getElementById('sp-pph-lama-kosong');
+  if(!thnEl)return;
+  var thn=spPphLamaTahunDariMasuk();
+  var s=k&&typeof getPphYtdAwal==='function'?getPphYtdAwal(k,thn):{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false};
+  thnEl.value=String(thn);
+  if(sdEl){
+    if(s.sd_bulan)sdEl.value=String(s.sd_bulan);
+    else{
+      var masuk=document.getElementById('sp-masuk-f');
+      var mm=masuk&&masuk.value?parseInt(String(masuk.value).slice(5,7),10):0;
+      sdEl.value=(mm>=2&&mm<=12)?String(mm-1):'';
+    }
+  }
+  var fmtN=typeof formatRpInputNum==='function'?formatRpInputNum:function(n){return String(n||0);};
+  if(bEl)bEl.value=s.bruto?fmtN(s.bruto):'';
+  if(pEl)pEl.value=s.pph?fmtN(s.pph):'';
+  if(iEl)iEl.value=s.iuran_jht_jp?fmtN(s.iuran_jht_jp):'';
+  if(cEl)cEl.checked=!!s.tidak_ada;
+  if(typeof sigajiBindRpInputs==='function'){
+    var grid=document.getElementById('sp-pph-lama-grid');
+    if(grid)sigajiBindRpInputs(grid);
+  }
+  fillSpPphLamaHint();
+}
+function fillSpPphLamaHint(){
+  var hint=document.getElementById('sp-pph-lama-hint');
+  if(!hint)return;
+  var thnEl=document.getElementById('sp-pph-lama-thn');
+  var thn=thnEl&&thnEl.value?parseInt(thnEl.value,10):spPphLamaTahunDariMasuk();
+  if(thnEl&&!thnEl.value)thnEl.value=String(thn);
+  var kosong=document.getElementById('sp-pph-lama-kosong');
+  var b=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-bruto')||{}).value):0;
+  var p=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-pph')||{}).value):0;
+  var iuran=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-iuran')||{}).value):0;
+  var masuk=(document.getElementById('sp-masuk-f')||{}).value||'';
+  var mm=parseInt(String(masuk).slice(5,7),10)||0;
+  var my=parseInt(String(masuk).slice(0,4),10)||0;
+  var tetap=true;
+  var tipeEl=document.getElementById('sp-tipe-kerja-f');
+  if(tipeEl&&tipeEl.value==='tidak_tetap')tetap=false;
+  if(kosong&&kosong.checked){
+    hint.textContent='Ditandai tidak ada PPh PT lain tahun '+thn+' — rekonsiliasi Desember hanya memakai gaji di SiGaji.';
+    return;
+  }
+  if(!tetap){
+    hint.textContent='Pegawai tidak tetap: saldo PT lama tidak dipakai (PPh tetap TER).';
+    return;
+  }
+  if(my===thn&&mm>=2&&!(b>0||p>0||iuran>0)){
+    hint.textContent='Masuk bulan '+mm+' tahun '+thn+'. Isi bruto & PPh dari bukti potong PT lama (s/d bulan biasanya '+(mm-1)+'), atau centang jika tahun ini belum kerja di PT lain.';
+    return;
+  }
+  if(b>0||p>0){
+    hint.textContent='Saldo ini digabung saat rekonsiliasi Desember / resign. Gaji Maret–November tetap TER.';
+    return;
+  }
+  hint.textContent='Kosongkan jika pegawai sudah di perusahaan ini sejak Januari, atau belum ada penghasilan PPh 21 tahun ini.';
+}
+function simpanSpPphLamaFromPanel(k){
+  if(!k)return;
+  var thnEl=document.getElementById('sp-pph-lama-thn');
+  if(!thnEl)return;
+  var thn=parseInt(thnEl.value,10)||spPphLamaTahunDariMasuk();
+  var kosong=document.getElementById('sp-pph-lama-kosong');
+  if(kosong&&kosong.checked){
+    setPphYtdAwal(k,thn,0,0,0,0,true);
+    return;
+  }
+  var sd=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
+  var b=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-bruto')||{}).value):0;
+  var p=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-pph')||{}).value):0;
+  var iuran=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-iuran')||{}).value):0;
+  setPphYtdAwal(k,thn,b,p,sd||undefined,iuran,false);
+}
 if(typeof window!=='undefined'){
   window.renderMigrasiPphSaldo=renderMigrasiPphSaldo;
   window.exportMigrasiPphTemplate=exportMigrasiPphTemplate;
   window.importMigrasiPphExcel=importMigrasiPphExcel;
   window.clearMigrasiPphSaldoTahun=clearMigrasiPphSaldoTahun;
+  window.fillSpPphLamaFields=fillSpPphLamaFields;
+  window.fillSpPphLamaHint=fillSpPphLamaHint;
+  window.simpanSpPphLamaFromPanel=simpanSpPphLamaFromPanel;
 }

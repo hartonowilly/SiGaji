@@ -125,6 +125,7 @@ function openPanel(nik){
   }
   updatePTKPVal();
   if(typeof applyPtkpFieldState==='function')applyPtkpFieldState();
+  try{if(typeof fillSpPphLamaFields==='function')fillSpPphLamaFields(k);}catch(ePphL){sigajiCatchWarn("js/modules/app-hr-komponen.js",ePphL);}
   sigajiCloseNavDrawer();
   var _spEl=document.getElementById('slide-panel');
   var _spWas=_spEl&&_spEl.classList.contains('show');
@@ -420,6 +421,7 @@ async function simpanKarPanel(){
     if(sikEl)sikEl.value=siklusGaji;
   }
   Object.assign(k,{nik:newNik,tipe_kerja:tipeKerja,siklus_gaji:siklusGaji,hari_gaji:hariGaji,nama:gv('sp-nama-f'),dept:gv('sp-dept-f'),jabatan:jabatanBaru,grade:gradeBaru,status:gv('sp-status-f'),masuk:gv('sp-masuk-f'),tgl_berhenti:tbh||undefined,ptkp:newPtkp,atasan:gv('sp-atasan-f'),lokasi:gv('sp-lokasi-f'),bank:gv('sp-bank-f'),norek:gv('sp-norek-f'),reknam:gv('sp-reknam-f'),jk:jk,agama:gv('sp-agama-f'),ktp:gv('sp-ktp-f'),npwp:gv('sp-npwp-f'),bpjs_kpj:gv('sp-bpjs-kpj-f'),bpjs_kes_kartu:gv('sp-bpjs-kes-f'),hp:gv('sp-hp-f'),email:gv('sp-email-f'),alamat:gv('sp-alamat-f')});
+  try{if(typeof simpanSpPphLamaFromPanel==='function')simpanSpPphLamaFromPanel(k);}catch(ePphS){sigajiCatchWarn("js/modules/app-hr-komponen.js",ePphS);}
   delete k._gajiTplFresh;
   if(typeof sigajiMultiBranchEnabled==='function'&&sigajiMultiBranchEnabled()&&typeof sigajiCanAssignCabang==='function'&&sigajiCanAssignCabang()){
     var cabInp=document.getElementById('sp-cabang-f');
@@ -443,7 +445,13 @@ async function simpanKarPanel(){
   try{if(typeof syncProrataDariResign==='function')syncProrataDariResign(k);}catch(eSync){sigajiCatchWarn("js/modules/app-hr.js",eSync);}
   try{if(typeof syncProrataDariMasuk==='function')syncProrataDariMasuk(k);}catch(eMas){sigajiCatchWarn("js/modules/app-hr.js",eMas);}
   saveAll();document.getElementById('sp-nik').textContent=k.nik;document.getElementById('sp-name').textContent=k.nama;document.getElementById('sp-sub').textContent=k.jabatan+' \u2014 '+k.dept;
-  renderKar();renderKompgaji();renderDash();renderPenggajian();renderPPH();if(typeof renderPesangon==='function')renderPesangon();if(typeof renderAbsensi==='function')renderAbsensi();populateSelects();toast('Profil '+k.nama+' disimpan'+(appliedTpl?' — komponen gaji dari template':''));
+  renderKar();renderKompgaji();renderDash();renderPenggajian();renderPPH();if(typeof renderPesangon==='function')renderPesangon();if(typeof renderAbsensi==='function')renderAbsensi();populateSelects();
+  var msgSimpan='Profil '+k.nama+' disimpan'+(appliedTpl?' — komponen gaji dari template':'');
+  var thnMasuk=parseInt(String(k.masuk||'').slice(0,4),10);
+  if(typeof sigajiKarPerluSaldoPphLama==='function'&&sigajiKarPerluSaldoPphLama(k,thnMasuk)){
+    msgSimpan+=' — isi PPh PT lama (atau centang jika tahun ini belum kerja di PT lain) agar Desember benar';
+  }
+  toast(msgSimpan);
   /* Resign: tawarkan putus tautan Telegram (tidak otomatis — harus konfirmasi). */
   if(tbh&&typeof telegramGetLinkStatus==='function'&&typeof telegramUnlinkNik==='function'){
     try{

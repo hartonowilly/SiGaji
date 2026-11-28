@@ -338,6 +338,9 @@ function renderPenggajianBody(skipTunjVar,gajiByNik){
     if(kAbs>0)cek.push('Koreksi absensi');
     if(potKhShow>0)cek.push('Potongan absen');
     if(g.neto<0)cek.push('THP minus');
+    if(typeof sigajiKarPerluSaldoPphLama==='function'&&typeof periodePakaiRekonsiliasiTahunan==='function'&&periodePakaiRekonsiliasiTahunan(p)&&sigajiKarPerluSaldoPphLama(k,new Date(p.bayar||p.end||p.start).getFullYear())){
+      cek.push('PPh PT lama');
+    }
     if(cek.length)nCek++;
     var isOpen=window.__sigajiPgOpenNik===k.nik;
     var bpjsKar=(g.bpjs.kes_kar||0)+(g.bpjs.jht_kar||0)+(g.bpjs.jp_kar||0);
