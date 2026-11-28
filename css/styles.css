@@ -215,9 +215,7 @@ html.sigaji-mobile-nav .nav-drawer-btn{
 }
 html.sigaji-mobile-nav .topbar{
   position:sticky;top:0;z-index:800;
-  padding:.45rem max(.65rem,env(safe-area-inset-left)) .45rem max(.65rem,env(safe-area-inset-right));
-  flex-wrap:wrap;row-gap:6px;height:auto;min-height:48px;
-  padding-top:max(.45rem,env(safe-area-inset-top));
+  flex-wrap:nowrap;row-gap:0;height:auto;min-height:48px;
 }
 html.sigaji-mobile-nav .layout{position:relative;min-height:0;flex:1}
 /* Slot kosong di layout; sidebar asli dipindah ke body lewat JS saat HP */
@@ -244,8 +242,8 @@ html.sigaji-mobile-nav .nav-backdrop.sigaji-nav-drawer-open{display:block}
 html.sigaji-mobile-nav .content{
   width:100%;min-width:0;padding:.65rem max(.65rem,env(safe-area-inset-left)) calc(.85rem + env(safe-area-inset-bottom,0px)) max(.65rem,env(safe-area-inset-right))
 }
-html.sigaji-mobile-nav .topbar .tl{flex-wrap:wrap;gap:.45rem;max-width:100%}
-html.sigaji-mobile-nav .alogo{font-size:15px;max-width:min(160px,34vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.sigaji-mobile-nav .topbar .tl{flex-wrap:nowrap;gap:.4rem;max-width:100%;min-width:0}
+html.sigaji-mobile-nav .alogo{font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html.sigaji-mobile-nav .periode-pill{max-width:min(200px,42vw);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:6px 10px;font-size:10px}
 html.sigaji-mobile-nav .uname{max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:1100px){

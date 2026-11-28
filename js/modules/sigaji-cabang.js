@@ -363,35 +363,56 @@
 
   window.sigajiRenderCabangTopbar = function () {
     var wrap = document.getElementById('sigaji-cabang-topbar');
-    if (!wrap) return;
+    var drawer = document.getElementById('sigaji-cabang-drawer');
+    function cabangSelectHtml(selId) {
+      var list = sigajiGetCabangList();
+      var cur = sigajiGetCabangFilter();
+      return (
+        '<label class="sigaji-cabang-lbl" for="' +
+        selId +
+        '">Lokasi</label>' +
+        '<select id="' +
+        selId +
+        '" class="toolbar-select sigaji-cabang-sel' +
+        (cur ? ' sigaji-cabang-sel-active' : '') +
+        '" title="Buka workspace cabang — data payroll terpisah per lokasi" data-sigaji-action="call-value" data-fn="sigajiSetCabangFilter">' +
+        '<option value="">Gabungan (semua)</option>' +
+        list
+          .map(function (c) {
+            return (
+              '<option value="' +
+              escapeHtml(c.id) +
+              '"' +
+              (cur === c.id ? ' selected' : '') +
+              '>' +
+              escapeHtml(c.nama || c.id) +
+              '</option>'
+            );
+          })
+          .join('') +
+        '</select>'
+      );
+    }
     if (!sigajiMultiBranchEnabled() || !sigajiCanAssignCabang()) {
-      wrap.style.display = 'none';
-      wrap.innerHTML = '';
+      if (wrap) {
+        wrap.style.display = 'none';
+        wrap.innerHTML = '';
+      }
+      if (drawer) {
+        drawer.classList.add('u-hidden');
+        drawer.innerHTML = '';
+      }
       return;
     }
-    var list = sigajiGetCabangList();
-    var cur = sigajiGetCabangFilter();
-    wrap.style.display = '';
-    wrap.innerHTML =
-      '<label class="sigaji-cabang-lbl" for="sigaji-cabang-sel">Lokasi</label>' +
-      '<select id="sigaji-cabang-sel" class="toolbar-select sigaji-cabang-sel' +
-      (cur ? ' sigaji-cabang-sel-active' : '') +
-      '" title="Buka workspace cabang — data payroll terpisah per lokasi" data-sigaji-action="call-value" data-fn="sigajiSetCabangFilter">' +
-      '<option value="">Gabungan (semua)</option>' +
-      list
-        .map(function (c) {
-          return (
-            '<option value="' +
-            escapeHtml(c.id) +
-            '"' +
-            (cur === c.id ? ' selected' : '') +
-            '>' +
-            escapeHtml(c.nama || c.id) +
-            '</option>'
-          );
-        })
-        .join('') +
-      '</select>';
+    if (wrap) {
+      wrap.style.display = '';
+      /* nama/id cabang sudah lewat escapeHtml di cabangSelectHtml */
+      wrap.innerHTML = cabangSelectHtml('sigaji-cabang-sel'); // eslint-disable-line sigaji/no-unsafe-innerhtml
+    }
+    if (drawer) {
+      drawer.classList.remove('u-hidden');
+      drawer.innerHTML = cabangSelectHtml('sigaji-cabang-sel-m'); // eslint-disable-line sigaji/no-unsafe-innerhtml
+    }
   };
 
   function cabangCardHtml(c, i) {
