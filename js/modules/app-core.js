@@ -3,7 +3,7 @@
 /* exported periodesFindById, periodesSortedByStart, sortPeriodesByPayrollYm, namaHL, ini,
    cutiManualTrackingYear, countCutiBersamaTrackingYear, cutiTerpakai, rincianCutiTahun,
    kuotaCutiDasar, bawaCutiTahunLalu, kuotaCutiKaryawan, sigajiKunciSisaCutiDariPeriode,
-   setPREnabled, setPRField, hitungPPhProgresif, setPphYtdAwal, syncTunjVarLabelsFromColumns,
+   setPREnabled, setPRField, hitungPPhProgresif, setPphYtdAwal, sigajiKarPerluSaldoPphLama, syncTunjVarLabelsFromColumns,
    karyawanSortedAll, karyawanResignSampaiPeriode, cmpKarResignTglDesc, nextNikOtomatis, clearPphReturnPanel, canEditDataPadaTanggalIso,
    refreshKarSnapshotFromMaster, setSpPayrollView, getKarSnapshotProgress */
 // ── HELPERS ─────────────────────────────────────
@@ -752,6 +752,14 @@ function bulanKerjaPajakTahun(k,thn,tglAkhirIso){
   var s=new Date(start+'T12:00:00');
   var e=new Date(end+'T12:00:00');
   var m=(e.getFullYear()-s.getFullYear())*12+(e.getMonth()-s.getMonth())+1;
+  var saldo=getPphYtdAwal(k,y);
+  if(saldo.sd_bulan>0&&!saldo.tidak_ada&&(saldo.bruto>0||saldo.pph>0||saldo.iuran_jht_jp>0)){
+    var masukBln=parseInt(String(start).slice(5,7),10)||1;
+    var masukThn=parseInt(String(start).slice(0,4),10)||y;
+    var blnMasukPerusahaan=masukThn===y?masukBln:1;
+    var extra=Math.min(saldo.sd_bulan,Math.max(0,blnMasukPerusahaan-1));
+    m+=extra;
+  }
   return Math.max(1,Math.min(12,m));
 }
 /** Masa pajak Desember = bulan tanggal bayar (bukan tanggal selesai / tipe periode). */
@@ -1228,20 +1236,25 @@ function hitungPPhFinalPesangon(bruto,tanggal){
 /** Saldo migrasi payroll manual (bruto PPh + PPh terpotong + iuran JHT/JP kar) per tahun — field k.pph_ytd_awal[tahun]. */
 function getPphYtdAwal(k,thn){
   const aw=k&&k.pph_ytd_awal;
-  if(!aw||typeof aw!=='object')return{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0};
+  if(!aw||typeof aw!=='object')return{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false};
   const slot=aw[String(thn)];
-  if(!slot||typeof slot!=='object')return{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0};
+  if(!slot||typeof slot!=='object')return{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false};
   return{
     bruto:Math.round(slot.bruto||0),
     pph:Math.round(slot.pph||0),
     sd_bulan:Math.min(12,Math.max(0,parseInt(slot.sd_bulan,10)||0)),
-    iuran_jht_jp:Math.max(0,Math.round(slot.iuran_jht_jp||slot.iuran||0))
+    iuran_jht_jp:Math.max(0,Math.round(slot.iuran_jht_jp||slot.iuran||0)),
+    tidak_ada:!!slot.tidak_ada
   };
 }
-function setPphYtdAwal(k,thn,bruto,pph,sdBulan,iuranJhtJp){
+function setPphYtdAwal(k,thn,bruto,pph,sdBulan,iuranJhtJp,tidakAda){
   if(!k)return;
   if(!k.pph_ytd_awal||typeof k.pph_ytd_awal!=='object')k.pph_ytd_awal={};
   const key=String(thn);
+  if(tidakAda){
+    k.pph_ytd_awal[key]={bruto:0,pph:0,tidak_ada:true};
+    return;
+  }
   const b=Math.round(bruto||0),p=Math.round(pph||0);
   const i=Math.max(0,Math.round(iuranJhtJp||0));
   if(b<=0&&p<=0&&!i&&!sdBulan){delete k.pph_ytd_awal[key];if(!Object.keys(k.pph_ytd_awal).length)delete k.pph_ytd_awal;return;}
@@ -1249,6 +1262,22 @@ function setPphYtdAwal(k,thn,bruto,pph,sdBulan,iuranJhtJp){
   if(sdBulan)slot.sd_bulan=Math.min(12,Math.max(1,parseInt(sdBulan,10)||0));
   if(i)slot.iuran_jht_jp=i;
   k.pph_ytd_awal[key]=slot;
+}
+/** Pegawai tetap masuk Feb–Des tahun pajak, belum ada saldo PPh PT lama (rekonsiliasi Desember butuh ini). */
+function sigajiKarPerluSaldoPphLama(k,thn){
+  if(!k)return false;
+  var tipe=typeof sigajiNormalizeKarTipe==='function'?sigajiNormalizeKarTipe(k.tipe_kerja,k):String(k.tipe_kerja||'tetap');
+  if(tipe==='tidak_tetap')return false;
+  var y=parseInt(String(thn!=null?thn:''),10)||new Date().getFullYear();
+  var masuk=String((typeof toIsoDate==='function'?toIsoDate(k.masuk):k.masuk)||'').slice(0,10);
+  if(!masuk||masuk.length<7)return false;
+  var my=parseInt(masuk.slice(0,4),10);
+  var mm=parseInt(masuk.slice(5,7),10);
+  if(my!==y||!(mm>=2&&mm<=12))return false;
+  var s=getPphYtdAwal(k,y);
+  if(s.tidak_ada)return false;
+  if(s.bruto>0||s.pph>0||s.iuran_jht_jp>0)return false;
+  return true;
 }
 function periodeBulanPajakBayar(per){
   var iso=String((per&&(per.bayar||per.end||per.start))||'').slice(0,10);

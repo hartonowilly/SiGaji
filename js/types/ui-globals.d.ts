@@ -96,3 +96,6 @@ declare function sigajiUpdateWorkspaceChrome(...args: any[]): any;
 declare function sigajiValidateKarNik(...args: any[]): any;
 declare function switchPayrollSpTab(...args: any[]): any;
 declare function switchTab(...args: any[]): any;
+declare function fillSpPphLamaFields(...args: any[]): any;
+declare function fillSpPphLamaHint(...args: any[]): any;
+declare function simpanSpPphLamaFromPanel(...args: any[]): any;

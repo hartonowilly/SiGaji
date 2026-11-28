@@ -294,6 +294,20 @@ declare function sigajiHapusSisaCutiTahun(yr?: number | string, list?: KaryawanP
 declare function sigajiKunciSisaCutiDariPeriode(p: Periode | null | undefined): void;
 declare function sigajiTahunCutiDitutupPeriode(p: Periode | null | undefined): number;
 declare function bulanKerjaPajakTahun(k: KaryawanPayroll, thn: number | string, tglAkhirIso?: string): number;
+declare function getPphYtdAwal(
+  k: KaryawanPayroll | null | undefined,
+  thn: number | string
+): { bruto: number; pph: number; sd_bulan: number; iuran_jht_jp: number; tidak_ada: boolean };
+declare function setPphYtdAwal(
+  k: KaryawanPayroll | null | undefined,
+  thn: number | string,
+  bruto?: number,
+  pph?: number,
+  sdBulan?: number,
+  iuranJhtJp?: number,
+  tidakAda?: boolean
+): void;
+declare function sigajiKarPerluSaldoPphLama(k: KaryawanPayroll | null | undefined, thn?: number | string): boolean;
 declare function periodePakaiRekonsiliasiTahunan(p: Periode | null | undefined): boolean;
 declare function dasarUpahTHR(k: KaryawanPayroll): number;
 declare function dasarUpahLemburSebulan(k: KaryawanPayroll): number;
@@ -636,7 +650,7 @@ interface KaryawanPayroll {
   bpjs_aktif?: Record<string, boolean>;
   bpjs_manual?: Record<string, Rupiah>;
   pph_return?: { nilai?: Rupiah; ket?: string };
-  pph_ytd_awal?: Record<string, { bruto?: number; pph?: number; sd_bulan?: number; iuran_jht_jp?: number }>;
+  pph_ytd_awal?: Record<string, { bruto?: number; pph?: number; sd_bulan?: number; iuran_jht_jp?: number; tidak_ada?: boolean }>;
   pph_lebih_bayar_bawa?: { tahun?: number; nilai?: number; sumberTahun?: number };
   /** Sisa hak cuti dasar per tahun kalender, diisi saat periode 31 Des dikunci. */
   cuti_sisa_tahun?: Record<string, number>;
