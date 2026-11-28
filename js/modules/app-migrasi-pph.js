@@ -330,8 +330,14 @@ function fillSpPphLamaHint(){
     hint.textContent='Pegawai tidak tetap: saldo PT lama tidak dipakai (PPh tetap TER).';
     return;
   }
+  var sd=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
+  var namaBln=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   if(my===thn&&mm>=2&&!(b>0||p>0||iuran>0)){
     hint.textContent='Masuk bulan '+mm+' tahun '+thn+'. Isi bruto & PPh dari bukti potong PT lama (s/d bulan biasanya '+(mm-1)+'), atau centang jika tahun ini belum kerja di PT lain.';
+    return;
+  }
+  if((b>0||p>0||iuran>0)&&my===thn&&sd>=mm&&mm>=1){
+    hint.textContent='Bulan '+(namaBln[mm]||mm)+' juga dibayar di sini, keduanya tetap dihitung.';
     return;
   }
   if(b>0||p>0){

@@ -1,6 +1,9 @@
 /**
  * Pegawai masuk tengah tahun: saldo PPh PT lama + bulan kerja pajak.
  */
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { loadPayrollCore } from './lib/payroll-harness.mjs';
 
 function assertEq(name, actual, expected) {
@@ -51,5 +54,36 @@ assert('tidak tetap tidak wajib saldo', px.sigajiKarPerluSaldoPphLama(tt, 2026) 
 
 const jan = { nik: 'K-JAN', masuk: '2026-01-05', tipe_kerja: 'tetap' };
 assert('masuk Januari tidak wajib saldo', px.sigajiKarPerluSaldoPphLama(jan, 2026) === false);
+
+px.setPphYtdAwal(k, 2026, 0, 0, 5, 0);
+assert('sd_bulan kosong tidak tersimpan tanpa bruto/PPh', !k.pph_ytd_awal || !k.pph_ytd_awal['2026']);
+
+{
+  const px2 = loadPayrollCore({
+    periodes: [
+      { id: 1, nama: 'Februari 2026', start: '2026-02-01', end: '2026-02-28', bayar: '2026-02-25', status: 'tutup' },
+      { id: 2, nama: 'Maret 2026', start: '2026-03-01', end: '2026-03-31', bayar: '2026-03-25', status: 'tutup' },
+      { id: 3, nama: 'Desember 2026', start: '2026-12-01', end: '2026-12-31', bayar: '2026-12-25', status: 'aktif' },
+    ],
+  });
+  const pindah = {
+    nik: 'K-PINDAH', nama: 'Budi', masuk: '2026-03-10', ptkp: 'TK0', tipe_kerja: 'tetap',
+    gapok: 15_000_000, tunjangan: [], potongan: [], natura: [],
+    bpjs_aktif: {
+      'kes-prs': false, 'kes-kar': false, 'jht-prs': false, 'jht-kar': false,
+      'jp-prs': false, 'jp-kar': false, 'jkk-prs': false, 'jkm-prs': false,
+    },
+  };
+  px2.setPphYtdAwal(pindah, 2026, 50_000_000, 1_150_000, 3, 0);
+  assert('Feb sebelum masuk: tumpang saldo', px2.periodeTumpangSaldoMigrasi(pindah, px2.periodes[0]));
+  assert('Maret bulan masuk: gaji SiGaji tetap dihitung', !px2.periodeTumpangSaldoMigrasi(pindah, px2.periodes[1]));
+  const gMar = px2.hitungGaji(pindah, 'Maret 2026', { skipResolve: true });
+  const ytdPindah = px2.getBrutoYTD(pindah, 'Desember 2026');
+  assertEq('YTD pindahan = bukti potong + Maret SiGaji', ytdPindah.totalBruto, 50_000_000 + gMar.grossPPh);
+  assertEq('YTD PPh pindahan = bukti potong + Maret SiGaji', ytdPindah.totalPPh, 1_150_000 + gMar.pph);
+}
+
+const hintSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js/modules/app-migrasi-pph.js'), 'utf8');
+assert('petunjuk overlap bulan masuk', hintSrc.indexOf('juga dibayar di sini, keduanya tetap dihitung') >= 0);
 
 console.log('pph-pt-lama.test.mjs: all passed');

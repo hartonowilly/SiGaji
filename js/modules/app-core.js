@@ -1257,7 +1257,7 @@ function setPphYtdAwal(k,thn,bruto,pph,sdBulan,iuranJhtJp,tidakAda){
   }
   const b=Math.round(bruto||0),p=Math.round(pph||0);
   const i=Math.max(0,Math.round(iuranJhtJp||0));
-  if(b<=0&&p<=0&&!i&&!sdBulan){delete k.pph_ytd_awal[key];if(!Object.keys(k.pph_ytd_awal).length)delete k.pph_ytd_awal;return;}
+  if(b<=0&&p<=0&&!i){delete k.pph_ytd_awal[key];if(!Object.keys(k.pph_ytd_awal).length)delete k.pph_ytd_awal;return;}
   var slot={bruto:b,pph:p};
   if(sdBulan)slot.sd_bulan=Math.min(12,Math.max(1,parseInt(sdBulan,10)||0));
   if(i)slot.iuran_jht_jp=i;
@@ -1285,13 +1285,26 @@ function periodeBulanPajakBayar(per){
   var m=parseInt(iso.slice(5,7),10)||0;
   return{thn:y,bln:m};
 }
+/** Bulan masuk di tahun pajak (1 = sudah di sini sejak Januari / tahun lalu). */
+function sigajiKarBlnMasukTahunPajak(k,thn){
+  var y=parseInt(String(thn||''),10)||0;
+  var masuk=String((typeof toIsoDate==='function'?toIsoDate(k&&k.masuk):k&&k.masuk)||'').slice(0,10);
+  var my=parseInt(masuk.slice(0,4),10)||0;
+  var mm=parseInt(masuk.slice(5,7),10)||0;
+  if(!y||!my||my<y)return 1;
+  if(my>y)return 13;
+  return Math.max(1,Math.min(12,mm));
+}
 /** Periode gaji yang bulan bayarnya sudah tercakup saldo migrasi (hindari dobel YTD). */
 function periodeTumpangSaldoMigrasi(k,per){
   if(!k||!per)return false;
   var meta=periodeBulanPajakBayar(per);
   if(!meta.thn||!meta.bln)return false;
   var saldo=getPphYtdAwal(k,meta.thn);
-  return !!(saldo.sd_bulan&&meta.bln<=saldo.sd_bulan&&(saldo.bruto>0||saldo.pph>0||saldo.iuran_jht_jp>0));
+  if(!(saldo.sd_bulan&&meta.bln<=saldo.sd_bulan&&(saldo.bruto>0||saldo.pph>0||saldo.iuran_jht_jp>0)))return false;
+  var blnMasuk=sigajiKarBlnMasukTahunPajak(k,meta.thn);
+  if(blnMasuk<=1)return true;
+  return meta.bln<blnMasuk;
 }
 /** Karyawan master (bukan salinan resolveKarForPeriode) — tempat saldo carryover disimpan. */
 function pphLebihBayarKarAsli(k){
