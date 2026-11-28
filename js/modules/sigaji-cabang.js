@@ -406,11 +406,12 @@
     }
     if (wrap) {
       wrap.style.display = '';
-      wrap.innerHTML = cabangSelectHtml('sigaji-cabang-sel');
+      /* nama/id cabang sudah lewat escapeHtml di cabangSelectHtml */
+      wrap.innerHTML = cabangSelectHtml('sigaji-cabang-sel'); // eslint-disable-line sigaji/no-unsafe-innerhtml
     }
     if (drawer) {
       drawer.classList.remove('u-hidden');
-      drawer.innerHTML = cabangSelectHtml('sigaji-cabang-sel-m');
+      drawer.innerHTML = cabangSelectHtml('sigaji-cabang-sel-m'); // eslint-disable-line sigaji/no-unsafe-innerhtml
     }
   };
 
