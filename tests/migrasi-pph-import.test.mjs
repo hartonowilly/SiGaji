@@ -79,6 +79,14 @@ const header = ['NIK', 'Nama', 'Status', 'Tgl berhenti', 'S/d bulan', 'Bruto PPh
 }
 
 {
+  const hdrSrc = ['NIK', 'Nama', 'Status', 'Tgl berhenti', 'S/d bulan', 'Bruto PPh 21', 'PPh terpotong', 'Iuran JHT+JP kar kum.', 'Sumber', 'PTKP', 'Gaji pokok'];
+  const kar = [{ nik: '001', nama: 'Feb', masuk: '2026-02-01', gapok: 5_000_000, ptkp: 'TK0' }];
+  const { toasts, karyawan } = runImport([hdrSrc, ['001', '', 'Aktif', '', 4, 8_000_000, 200_000, 0, 'payroll manual', '', '']], kar);
+  assertEq('impor sumber tidak crash', toasts[0].indexOf('Gagal'), -1);
+  assertEq('sumber payroll manual tersimpan', karyawan[0].pph_ytd_awal['2026'].sumber, 'manual');
+}
+
+{
   const px = loadPayrollCore({
     karyawan: [
       {

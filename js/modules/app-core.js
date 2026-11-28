@@ -3,7 +3,7 @@
 /* exported periodesFindById, periodesSortedByStart, sortPeriodesByPayrollYm, namaHL, ini,
    cutiManualTrackingYear, countCutiBersamaTrackingYear, cutiTerpakai, rincianCutiTahun,
    kuotaCutiDasar, bawaCutiTahunLalu, kuotaCutiKaryawan, sigajiKunciSisaCutiDariPeriode,
-   setPREnabled, setPRField, hitungPPhProgresif, setPphYtdAwal, sigajiKarPerluSaldoPphLama, syncTunjVarLabelsFromColumns,
+   setPREnabled, setPRField, hitungPPhProgresif, normalizePphYtdSumber, setPphYtdAwal, sigajiKarPerluSaldoPphLama, syncTunjVarLabelsFromColumns,
    karyawanSortedAll, karyawanResignSampaiPeriode, cmpKarResignTglDesc, nextNikOtomatis, clearPphReturnPanel, canEditDataPadaTanggalIso,
    refreshKarSnapshotFromMaster, setSpPayrollView, getKarSnapshotProgress */
 // ── HELPERS ─────────────────────────────────────
@@ -753,7 +753,7 @@ function bulanKerjaPajakTahun(k,thn,tglAkhirIso){
   var e=new Date(end+'T12:00:00');
   var m=(e.getFullYear()-s.getFullYear())*12+(e.getMonth()-s.getMonth())+1;
   var saldo=getPphYtdAwal(k,y);
-  if(saldo.sd_bulan>0&&!saldo.tidak_ada&&(saldo.bruto>0||saldo.pph>0||saldo.iuran_jht_jp>0)){
+  if(saldo.sd_bulan>0&&!saldo.tidak_ada&&saldo.sumber!=='manual'&&(saldo.bruto>0||saldo.pph>0||saldo.iuran_jht_jp>0)){
     var masukBln=parseInt(String(start).slice(5,7),10)||1;
     var masukThn=parseInt(String(start).slice(0,4),10)||y;
     var blnMasukPerusahaan=masukThn===y?masukBln:1;
@@ -1233,21 +1233,30 @@ function hitungPPhFinalPesangon(bruto,tanggal){
   return Math.round(pph);
 }
 
-/** Saldo migrasi payroll manual (bruto PPh + PPh terpotong + iuran JHT/JP kar) per tahun — field k.pph_ytd_awal[tahun]. */
+/** 'pt_lama' | 'manual' | '' — manual = payroll perusahaan ini sebelum SiGaji, jangan tambah bulan kerja. */
+function normalizePphYtdSumber(v){
+  var s=String(v==null?'':v).trim().toLowerCase().replace(/[_-]+/g,' ');
+  if(!s)return '';
+  if(s==='pt lama'||s==='ptlama'||s==='lama'||s==='a1'||s.indexOf('pt lama')>=0||s.indexOf('pt lain')>=0||s.indexOf('perusahaan lama')>=0||s.indexOf('pindahan')>=0)return 'pt_lama';
+  if(s==='manual'||s==='payroll'||s==='migrasi'||s.indexOf('payroll manual')>=0||s.indexOf('perusahaan ini')>=0||s.indexOf('di sini')>=0||s.indexOf('disini')>=0)return 'manual';
+  return '';
+}
+/** Saldo migrasi payroll / PT lama (bruto PPh + PPh terpotong + iuran JHT/JP kar) per tahun — field k.pph_ytd_awal[tahun]. */
 function getPphYtdAwal(k,thn){
   const aw=k&&k.pph_ytd_awal;
-  if(!aw||typeof aw!=='object')return{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false};
+  if(!aw||typeof aw!=='object')return{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false,sumber:''};
   const slot=aw[String(thn)];
-  if(!slot||typeof slot!=='object')return{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false};
+  if(!slot||typeof slot!=='object')return{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false,sumber:''};
   return{
     bruto:Math.round(slot.bruto||0),
     pph:Math.round(slot.pph||0),
     sd_bulan:Math.min(12,Math.max(0,parseInt(slot.sd_bulan,10)||0)),
     iuran_jht_jp:Math.max(0,Math.round(slot.iuran_jht_jp||slot.iuran||0)),
-    tidak_ada:!!slot.tidak_ada
+    tidak_ada:!!slot.tidak_ada,
+    sumber:normalizePphYtdSumber(slot.sumber)
   };
 }
-function setPphYtdAwal(k,thn,bruto,pph,sdBulan,iuranJhtJp,tidakAda){
+function setPphYtdAwal(k,thn,bruto,pph,sdBulan,iuranJhtJp,tidakAda,sumber){
   if(!k)return;
   if(!k.pph_ytd_awal||typeof k.pph_ytd_awal!=='object')k.pph_ytd_awal={};
   const key=String(thn);
@@ -1258,9 +1267,14 @@ function setPphYtdAwal(k,thn,bruto,pph,sdBulan,iuranJhtJp,tidakAda){
   const b=Math.round(bruto||0),p=Math.round(pph||0);
   const i=Math.max(0,Math.round(iuranJhtJp||0));
   if(b<=0&&p<=0&&!i){delete k.pph_ytd_awal[key];if(!Object.keys(k.pph_ytd_awal).length)delete k.pph_ytd_awal;return;}
+  var prev=k.pph_ytd_awal[key];
+  var prevSumber=prev&&typeof prev==='object'?normalizePphYtdSumber(prev.sumber):'';
   var slot={bruto:b,pph:p};
   if(sdBulan)slot.sd_bulan=Math.min(12,Math.max(1,parseInt(sdBulan,10)||0));
   if(i)slot.iuran_jht_jp=i;
+  var src=normalizePphYtdSumber(sumber);
+  if(src)slot.sumber=src;
+  else if(prevSumber)slot.sumber=prevSumber;
   k.pph_ytd_awal[key]=slot;
 }
 /** Pegawai tetap masuk Feb–Des tahun pajak, belum ada saldo PPh PT lama (rekonsiliasi Desember butuh ini). */
@@ -1366,7 +1380,7 @@ function syncPphLebihBayarBawa(k,ytdThn,lebih,opsi){
 /**
  * @param {KaryawanPayroll} k
  * @param {string} pNama
- * @returns {{ totalBruto: number, totalPPh: number, totalJhtJpKar: number, thn: number, saldoAwal: { bruto: number, pph: number, sd_bulan: number, iuran_jht_jp: number } }}
+ * @returns {{ totalBruto: number, totalPPh: number, totalJhtJpKar: number, thn: number, saldoAwal: { bruto: number, pph: number, sd_bulan: number, iuran_jht_jp: number, tidak_ada: boolean, sumber: string } }}
  */
 function getBrutoYTD(k,pNama){
   const p=periodes.find(x=>x.nama===pNama)||PA();
