@@ -987,6 +987,17 @@
       clearBrandVars(root);
     }
     try {
+      var themeColor = '#ffffff';
+      if (theme === 'dark') themeColor = '#0f172a';
+      else if (theme === 'brand') themeColor = (root.style.getPropertyValue('--color-primary') || '').trim() || '#1a56a0';
+      else if (theme === 'kertas') themeColor = '#f4efe4';
+      else if (theme === 'siang') themeColor = '#f3f6f2';
+      var metaTc = document.querySelector('meta[name="theme-color"]');
+      if (metaTc) metaTc.setAttribute('content', themeColor);
+    } catch (eTc) {
+      sigajiCatchWarn('js/modules/sigaji-product-v3.js', eTc);
+    }
+    try {
       localStorage.setItem(prefsKey(), JSON.stringify(prefs));
     } catch (e2) {
       sigajiCatchWarn('js/modules/sigaji-product-v3.js', e2);
