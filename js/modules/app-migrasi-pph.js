@@ -77,11 +77,13 @@ function renderMigrasiPphSaldo(){
     if(s.bruto>0||s.pph>0||s.iuran_jht_jp>0)withSaldo++;
   });
   var sum=document.getElementById('migrasi-pph-ringkasan');
-  var perlu=0;
+  var perlu=0,sumberKosong=0;
   list.forEach(function(k){
     if(typeof sigajiKarPerluSaldoPphLama==='function'&&sigajiKarPerluSaldoPphLama(k,thn))perlu++;
+    var s0=getPphYtdAwal(k,thn);
+    if((s0.bruto>0||s0.pph>0||s0.iuran_jht_jp>0)&&!s0.tidak_ada&&!s0.sumber)sumberKosong++;
   });
-  if(sum)sum.textContent=withSaldo+' / '+list.length+' karyawan punya saldo '+thn+(perlu?' · '+perlu+' masuk tengah tahun belum isi PPh PT lama':'');
+  if(sum)sum.textContent=withSaldo+' / '+list.length+' karyawan punya saldo '+thn+(perlu?' · '+perlu+' masuk tengah tahun belum isi PPh PT lama':'')+(sumberKosong?' · '+sumberKosong+' sumber saldo belum dipilih':'');
   if(!list.length){
     wrap.innerHTML='<div class="u-muted-12">Belum ada karyawan. Import Excel atau tambah di Master Karyawan.</div>';
     return;
@@ -92,6 +94,9 @@ function renderMigrasiPphSaldo(){
     var sd=s.sd_bulan?('s/d bln '+s.sd_bulan):'';
     if(s.sumber==='manual')sd+=(sd?' · ':'')+'payroll manual di sini';
     else if(s.sumber==='pt_lama')sd+=(sd?' · ':'')+'PT lama';
+    var adaSaldo=s.bruto>0||s.pph>0||s.iuran_jht_jp>0;
+    var sumberBelum=adaSaldo&&!s.tidak_ada&&!s.sumber;
+    if(sumberBelum)sd+=(sd?' · ':'')+'sumber belum dipilih (PT lama atau payroll manual)';
     var tumpang=0;
     (periodes||[]).forEach(function(per){
       if(typeof periodeTumpangSaldoMigrasi==='function'&&periodeTumpangSaldoMigrasi(k,per))tumpang++;
@@ -99,7 +104,7 @@ function renderMigrasiPphSaldo(){
     if(tumpang)sd+=(sd?' · ':'')+'peringatan: '+tumpang+' periode SiGaji tumpang saldo (YTD memakai saldo, bukan gaji periode itu)';
     var perlu=typeof sigajiKarPerluSaldoPphLama==='function'&&sigajiKarPerluSaldoPphLama(k,thn);
     if(perlu)sd+=(sd?' · ':'')+'perlu isi PPh PT lama (bukti potong)';
-    return '<tr'+(perlu?' class="pg-row-neto-neg"':'')+'>'
+    return '<tr'+(perlu||sumberBelum?' class="pg-row-neto-neg"':'')+'>'
       +'<td class="fw-600">'+escapeHtml(k.nik)+'</td>'
       +'<td>'+escapeHtml(k.nama||'')+'</td>'
       +'<td>'+(tb?'<span class="bdg b-warn">'+escapeHtml(tb)+'</span>':'<span class="bdg b-ok">Aktif</span>')+'</td>'

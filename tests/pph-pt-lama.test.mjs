@@ -98,8 +98,38 @@ assert('sd_bulan kosong tidak tersimpan tanpa bruto/PPh', !k.pph_ytd_awal || !k.
   assertEq('YTD PPh pindahan = bukti potong + Maret SiGaji', ytdPindah.totalPPh, 1_150_000 + gMar.pph);
 }
 
+{
+  const px3 = loadPayrollCore({
+    periodes: [
+      { id: 1, nama: 'Februari 2026', start: '2026-02-01', end: '2026-02-28', bayar: '2026-02-25', status: 'tutup' },
+      { id: 2, nama: 'Maret 2026', start: '2026-03-01', end: '2026-03-31', bayar: '2026-03-25', status: 'tutup' },
+      { id: 3, nama: 'April 2026', start: '2026-04-01', end: '2026-04-30', bayar: '2026-04-25', status: 'tutup' },
+      { id: 4, nama: 'Mei 2026', start: '2026-05-01', end: '2026-05-31', bayar: '2026-05-25', status: 'tutup' },
+      { id: 5, nama: 'Desember 2026', start: '2026-12-01', end: '2026-12-31', bayar: '2026-12-25', status: 'aktif' },
+    ],
+  });
+  const ani = {
+    nik: 'K-MAN', nama: 'Ani', masuk: '2026-02-01', ptkp: 'TK0', tipe_kerja: 'tetap',
+    gapok: 12_000_000, tunjangan: [], potongan: [], natura: [],
+    bpjs_aktif: {
+      'kes-prs': false, 'kes-kar': false, 'jht-prs': false, 'jht-kar': false,
+      'jp-prs': false, 'jp-kar': false, 'jkk-prs': false, 'jkm-prs': false,
+    },
+  };
+  px3.setPphYtdAwal(ani, 2026, 36_000_000, 900_000, 4, 0, false, 'manual');
+  assert('manual Feb tumpang', px3.periodeTumpangSaldoMigrasi(ani, px3.periodes[0]));
+  assert('manual Mar tumpang', px3.periodeTumpangSaldoMigrasi(ani, px3.periodes[1]));
+  assert('manual Apr tumpang', px3.periodeTumpangSaldoMigrasi(ani, px3.periodes[2]));
+  assert('manual Mei tidak tumpang', !px3.periodeTumpangSaldoMigrasi(ani, px3.periodes[3]));
+  const gMei = px3.hitungGaji(ani, 'Mei 2026', { skipResolve: true });
+  const ytdMan = px3.getBrutoYTD(ani, 'Desember 2026');
+  assertEq('YTD manual tidak dobel Feb–Apr', ytdMan.totalBruto, 36_000_000 + gMei.grossPPh);
+  assertEq('YTD PPh manual tidak dobel Feb–Apr', ytdMan.totalPPh, 900_000 + gMei.pph);
+}
+
 const hintSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js/modules/app-migrasi-pph.js'), 'utf8');
 assert('petunjuk overlap bulan masuk', hintSrc.indexOf('juga dibayar di sini, keduanya tetap dihitung') >= 0);
 assert('petunjuk sumber payroll manual', hintSrc.indexOf('Payroll manual perusahaan ini') >= 0);
+assert('Migrasi menandai sumber kosong', hintSrc.indexOf('sumber belum dipilih') >= 0);
 
 console.log('pph-pt-lama.test.mjs: all passed');

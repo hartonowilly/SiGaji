@@ -1316,6 +1316,7 @@ function periodeTumpangSaldoMigrasi(k,per){
   if(!meta.thn||!meta.bln)return false;
   var saldo=getPphYtdAwal(k,meta.thn);
   if(!(saldo.sd_bulan&&meta.bln<=saldo.sd_bulan&&(saldo.bruto>0||saldo.pph>0||saldo.iuran_jht_jp>0)))return false;
+  if(saldo.sumber==='manual')return true;
   var blnMasuk=sigajiKarBlnMasukTahunPajak(k,meta.thn);
   if(blnMasuk<=1)return true;
   return meta.bln<blnMasuk;
