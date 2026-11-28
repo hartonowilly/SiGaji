@@ -40,6 +40,21 @@ assertEq('bulan kerja tanpa saldo = Mar–Des', px.bulanKerjaPajakTahun(k, 2026,
 px.setPphYtdAwal(k, 2026, 16_000_000, 400_000, 2, 500_000);
 assert('setelah isi saldo: tidak perlu warning', px.sigajiKarPerluSaldoPphLama(k, 2026) === false);
 assertEq('bulan kerja + Jan–Feb PT lama = 12', px.bulanKerjaPajakTahun(k, 2026, '2026-12-31'), 12);
+assertEq('tanpa sumber: tetap dihitung PT lama', px.getPphYtdAwal(k, 2026).sumber, '');
+
+{
+  const feb = { nik: 'K-FEB', nama: 'Ani', masuk: '2026-02-01', ptkp: 'TK0', tipe_kerja: 'tetap', gapok: 8_000_000 };
+  px.setPphYtdAwal(feb, 2026, 8_000_000, 200_000, 4, 0, false, 'manual');
+  assertEq('Feb + payroll manual: bulan kerja Feb–Des = 11', px.bulanKerjaPajakTahun(feb, 2026, '2026-12-31'), 11);
+  const feb2 = { nik: 'K-FEB2', nama: 'Rina', masuk: '2026-02-01', ptkp: 'TK0', tipe_kerja: 'tetap', gapok: 8_000_000 };
+  px.setPphYtdAwal(feb2, 2026, 8_000_000, 200_000, 4, 0, false, 'pt_lama');
+  assertEq('Feb + PT lama sd=4: extra Jan = 12', px.bulanKerjaPajakTahun(feb2, 2026, '2026-12-31'), 12);
+  const feb3 = { nik: 'K-FEB3', nama: 'Dewi', masuk: '2026-02-01', ptkp: 'TK0', tipe_kerja: 'tetap', gapok: 8_000_000 };
+  px.setPphYtdAwal(feb3, 2026, 8_000_000, 200_000, 4);
+  assertEq('Feb tanpa sumber: tetap extra (data lama)', px.bulanKerjaPajakTahun(feb3, 2026, '2026-12-31'), 12);
+  assertEq('normalize payroll manual', px.normalizePphYtdSumber('Payroll manual'), 'manual');
+  assertEq('normalize PT lama', px.normalizePphYtdSumber('PT lama'), 'pt_lama');
+}
 
 const ytd = px.getBrutoYTD(k, 'Desember 2026');
 assertEq('YTD bruto mulai dari saldo PT lama', ytd.totalBruto, 16_000_000);
@@ -85,5 +100,6 @@ assert('sd_bulan kosong tidak tersimpan tanpa bruto/PPh', !k.pph_ytd_awal || !k.
 
 const hintSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js/modules/app-migrasi-pph.js'), 'utf8');
 assert('petunjuk overlap bulan masuk', hintSrc.indexOf('juga dibayar di sini, keduanya tetap dihitung') >= 0);
+assert('petunjuk sumber payroll manual', hintSrc.indexOf('Payroll manual perusahaan ini') >= 0);
 
 console.log('pph-pt-lama.test.mjs: all passed');

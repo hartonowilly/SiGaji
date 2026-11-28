@@ -90,6 +90,8 @@ function renderMigrasiPphSaldo(){
     var s=getPphYtdAwal(k,thn);
     var tb=String(k.tgl_berhenti||'').trim();
     var sd=s.sd_bulan?('s/d bln '+s.sd_bulan):'';
+    if(s.sumber==='manual')sd+=(sd?' · ':'')+'payroll manual di sini';
+    else if(s.sumber==='pt_lama')sd+=(sd?' · ':'')+'PT lama';
     var tumpang=0;
     (periodes||[]).forEach(function(per){
       if(typeof periodeTumpangSaldoMigrasi==='function'&&periodeTumpangSaldoMigrasi(k,per))tumpang++;
@@ -120,11 +122,11 @@ function ensureXlsxMigrasi(cb){
 function exportMigrasiPphTemplate(){
   ensureXlsxMigrasi(function(){
     var thn=migrasiPphTahunUi();
-    var hdr=['NIK','Nama','Status','Tgl berhenti','S/d bulan','Bruto PPh kumulatif','PPh terpotong kumulatif','Iuran JHT+JP kar kum.','PTKP','Gaji pokok'];
+    var hdr=['NIK','Nama','Status','Tgl berhenti','S/d bulan','Bruto PPh kumulatif','PPh terpotong kumulatif','Iuran JHT+JP kar kum.','Sumber','PTKP','Gaji pokok'];
     var aoa=[
       hdr,
-      ['K0001','Contoh Aktif','Aktif','',''+thn+'-04','48000000','1200000','800000','TK/0','5000000'],
-      ['K0003','Contoh Budi','Resign',''+thn+'-03-31','3','36000000','900000','600000','K/0','5500000']
+      ['K0001','Contoh Aktif','Aktif','',''+thn+'-04','48000000','1200000','800000','payroll manual','TK/0','5000000'],
+      ['K0003','Contoh Budi','Resign',''+thn+'-03-31','3','36000000','900000','600000','PT lama','K/0','5500000']
     ];
     sortKaryawanByNik(karyawan||[]).forEach(function(k){
       var s=getPphYtdAwal(k,thn);
@@ -138,20 +140,23 @@ function exportMigrasiPphTemplate(){
         s.bruto||'',
         s.pph||'',
         s.iuran_jht_jp||'',
+        s.sumber==='manual'?'payroll manual':(s.sumber==='pt_lama'?'PT lama':''),
         k.ptkp||'',
         k.gapok||''
       ]);
     });
     var ws=XLSX.utils.aoa_to_sheet(aoa);
-    ws['!cols']=[{wch:10},{wch:22},{wch:10},{wch:12},{wch:10},{wch:18},{wch:18},{wch:20},{wch:8},{wch:12}];
+    ws['!cols']=[{wch:10},{wch:22},{wch:10},{wch:12},{wch:10},{wch:18},{wch:18},{wch:20},{wch:16},{wch:8},{wch:12}];
     var wb=XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb,ws,'Migrasi_PPh');
     var note=XLSX.utils.aoa_to_sheet([
       ['PETUNJUK MIGRASI SALDO PPh'],
       ['Tahun pajak: '+thn],
-      ['Isi total bruto PPh 21, PPh terpotong, dan iuran JHT+JP karyawan dari bukti potong / A1 PT lama (Jan s/d bulan di kolom S/d bulan).'],
-      ['Contoh: masuk Maret setelah kerja Jan–Feb di PT lain → S/d bulan = 2. Jangan buat periode gaji Jan–Feb di SiGaji.'],
-      ['Bisa juga diisi per orang di profil karyawan. Jangan buat periode gaji bulan yang sama di SiGaji (hindari double).'],
+      ['Isi total bruto PPh 21, PPh terpotong, dan iuran JHT+JP karyawan dari bukti potong / A1 PT lama ATAU payroll manual perusahaan ini sebelum SiGaji.'],
+      ['Kolom Sumber: "PT lama" (pindahan — bulan kerja ditambah sebelum tanggal masuk) atau "payroll manual" (migrasi SiGaji — bulan kerja hanya dari tanggal masuk).'],
+      ['Contoh pindahan: masuk Maret setelah kerja Jan–Feb di PT lain → S/d bulan = 2, Sumber = PT lama. Jangan buat periode gaji Jan–Feb di SiGaji.'],
+      ['Contoh migrasi: perusahaan pindah ke SiGaji Mei, pegawai masuk Feb → S/d bulan = 4, Sumber = payroll manual.'],
+      ['Bisa juga diisi per orang di profil karyawan. Jangan buat periode gaji bulan yang sama di SiGaji kecuali bulan masuk (hindari double).'],
       ['Resign: isi Tgl berhenti — NIK sama seperti payroll lama, jangan buat karyawan baru.'],
       ['Status: Aktif atau Resign (opsional).']
     ]);
@@ -185,6 +190,7 @@ function importMigrasiPphExcel(inp){
         var iuranIdx=migrasiPphHeaderIdx(hdr,[function(h){return h.indexOf('iuran')>=0||(h.indexOf('jht')>=0&&h.indexOf('jp')>=0);}]);
         var ptkpIdx=migrasiPphHeaderIdx(hdr,[function(h){return h==='ptkp';}]);
         var gapokIdx=migrasiPphHeaderIdx(hdr,[function(h){return h.indexOf('gaji')>=0||h.indexOf('gapok')>=0;}]);
+        var sumberIdx=migrasiPphHeaderIdx(hdr,[function(h){return h==='sumber'||h.indexOf('sumber')===0;}]);
         var tahunIdx=migrasiPphHeaderIdx(hdr,[function(h){return h==='tahun';}]);
         var thnDef=migrasiPphTahunUi();
         var buatBaru=document.getElementById('migrasi-pph-buat-baru');
@@ -234,7 +240,9 @@ function importMigrasiPphExcel(inp){
             if(!k.phk)k.phk={};
             if(!k.phk.alasan)k.phk.alasan='resign_30hr';
           }
-          setPphYtdAwal(k,thn,bruto,pph,sd||undefined,iuran);
+          var sumberRaw=sumberIdx>=0?String(row[sumberIdx]||'').trim():'';
+          var sumber=typeof normalizePphYtdSumber==='function'?normalizePphYtdSumber(sumberRaw):'';
+          setPphYtdAwal(k,thn,bruto,pph,sd||undefined,iuran,false,sumber||undefined);
           ok++;
         }
         saveAll();
@@ -285,7 +293,7 @@ function fillSpPphLamaFields(k){
   var cEl=document.getElementById('sp-pph-lama-kosong');
   if(!thnEl)return;
   var thn=spPphLamaTahunDariMasuk();
-  var s=k&&typeof getPphYtdAwal==='function'?getPphYtdAwal(k,thn):{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false};
+  var s=k&&typeof getPphYtdAwal==='function'?getPphYtdAwal(k,thn):{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false,sumber:''};
   thnEl.value=String(thn);
   if(sdEl){
     if(s.sd_bulan)sdEl.value=String(s.sd_bulan);
@@ -300,6 +308,14 @@ function fillSpPphLamaFields(k){
   if(pEl)pEl.value=s.pph?fmtN(s.pph):'';
   if(iEl)iEl.value=s.iuran_jht_jp?fmtN(s.iuran_jht_jp):'';
   if(cEl)cEl.checked=!!s.tidak_ada;
+  var srcEl=document.getElementById('sp-pph-lama-sumber');
+  if(srcEl){
+    var masukIso=(document.getElementById('sp-masuk-f')||{}).value||'';
+    var my0=parseInt(String(masukIso).slice(0,4),10)||0;
+    var mm0=parseInt(String(masukIso).slice(5,7),10)||0;
+    var defSumber=(s.sumber==='manual'||s.sumber==='pt_lama')?s.sumber:((my0===thn&&mm0>=2)?'pt_lama':'manual');
+    srcEl.value=defSumber;
+  }
   if(typeof sigajiBindRpInputs==='function'){
     var grid=document.getElementById('sp-pph-lama-grid');
     if(grid)sigajiBindRpInputs(grid);
@@ -331,9 +347,14 @@ function fillSpPphLamaHint(){
     return;
   }
   var sd=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
+  var sumber=(document.getElementById('sp-pph-lama-sumber')||{}).value||'pt_lama';
   var namaBln=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   if(my===thn&&mm>=2&&!(b>0||p>0||iuran>0)){
-    hint.textContent='Masuk bulan '+mm+' tahun '+thn+'. Isi bruto & PPh dari bukti potong PT lama (s/d bulan biasanya '+(mm-1)+'), atau centang jika tahun ini belum kerja di PT lain.';
+    hint.textContent='Masuk bulan '+mm+' tahun '+thn+'. Isi bruto & PPh, pilih sumber PT lama (pindahan) atau payroll manual di sini (pindah ke SiGaji), atau centang jika tahun ini belum kerja di PT lain.';
+    return;
+  }
+  if((b>0||p>0||iuran>0)&&sumber==='manual'&&my===thn&&mm>=2){
+    hint.textContent='Payroll manual perusahaan ini: bulan kerja pajak hanya dari tanggal masuk (tidak ditambah s/d bulan saldo).';
     return;
   }
   if((b>0||p>0||iuran>0)&&my===thn&&sd>=mm&&mm>=1){
@@ -341,7 +362,9 @@ function fillSpPphLamaHint(){
     return;
   }
   if(b>0||p>0){
-    hint.textContent='Saldo ini digabung saat rekonsiliasi Desember / resign. Gaji Maret–November tetap TER.';
+    hint.textContent=sumber==='manual'
+      ?'Saldo payroll manual digabung di YTD Desember. Bulan kerja pajak tetap dari tanggal masuk.'
+      :'Saldo PT lama digabung saat rekonsiliasi Desember / resign. Bulan sebelum masuk dihitung sebagai bulan kerja pajak.';
     return;
   }
   hint.textContent='Kosongkan jika pegawai sudah di perusahaan ini sejak Januari, atau belum ada penghasilan PPh 21 tahun ini.';
@@ -360,7 +383,8 @@ function simpanSpPphLamaFromPanel(k){
   var b=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-bruto')||{}).value):0;
   var p=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-pph')||{}).value):0;
   var iuran=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-iuran')||{}).value):0;
-  setPphYtdAwal(k,thn,b,p,sd||undefined,iuran,false);
+  var sumber=(document.getElementById('sp-pph-lama-sumber')||{}).value||'pt_lama';
+  setPphYtdAwal(k,thn,b,p,sd||undefined,iuran,false,sumber);
 }
 if(typeof window!=='undefined'){
   window.renderMigrasiPphSaldo=renderMigrasiPphSaldo;
