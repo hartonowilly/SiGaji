@@ -347,6 +347,51 @@ function exportExcelDaftarRekening(){
     }catch(e){toast('Gagal: '+e.message);}
   });
 }
+/** Excel: transfer bank vs petty cash (THP) untuk akunting. */
+function exportExcelRekapBayar(){
+  var p=PA();
+  if(typeof rekapBayarPeriode!=='function'){toast('Rekap bayar belum siap');return;}
+  var r=rekapBayarPeriode(p);
+  ensureXLSX(function(){
+    try{
+      var pt=(perusahaan.nama||'PERUSAHAAN').toUpperCase();
+      var wb=XLSX.utils.book_new();
+      var ringkasan=[
+        ['REKAP PEMBAYARAN PAYROLL'],
+        [pt],
+        ['Periode',p.nama||''],
+        ['Tanggal bayar',p.bayar||p.end||''],
+        [],
+        ['Kantong','Orang','Total THP'],
+        ['Transfer bank',r.transfer.length,r.totalTransfer],
+        ['Petty cash / tunai',r.tunai.length,r.totalTunai],
+        ['Jumlah',r.transfer.length+r.tunai.length,r.totalTransfer+r.totalTunai],
+      ];
+      var wsR=XLSX.utils.aoa_to_sheet(ringkasan);
+      wsR['!cols']=[{wch:28},{wch:12},{wch:18}];
+      xlsxSetNumFmtRange(wsR,2,6,8,'#,##0');
+      XLSX.utils.book_append_sheet(wb,wsR,'Ringkasan');
+      function sheetOrang(judul,list){
+        var rows=[[judul],[pt,'Periode '+ (p.nama||'')],[],['NO','NAMA','NIK','BANK','NO REKENING','THP']];
+        list.forEach(function(x,i){
+          rows.push([i+1,String(x.nama||'').toUpperCase(),x.nik,x.bank||'',x.norek||'(tunai)',x.neto]);
+        });
+        rows.push([]);
+        rows.push(['','','','','TOTAL',list.reduce(function(s,x){return s+x.neto;},0)]);
+        var ws=XLSX.utils.aoa_to_sheet(rows);
+        ws['!cols']=[{wch:6},{wch:28},{wch:12},{wch:14},{wch:18},{wch:16}];
+        xlsxSetNumFmtRange(ws,5,4,3+list.length,'#,##0');
+        xlsxSetNumFmtRange(ws,5,5+list.length,5+list.length,'#,##0');
+        return ws;
+      }
+      XLSX.utils.book_append_sheet(wb,sheetOrang('TRANSFER BANK',r.transfer),'Transfer');
+      XLSX.utils.book_append_sheet(wb,sheetOrang('PETTY CASH / TUNAI',r.tunai),'Tunai');
+      var fn='Rekap_Bayar_'+(p.nama||'').replace(/[^\w\d]+/g,'_')+'_'+new Date().toISOString().split('T')[0]+'.xlsx';
+      if(typeof sigajiWriteXlsx==='function')sigajiWriteXlsx(wb,fn);else XLSX.writeFile(wb,fn);
+      toast('Excel rekap bayar diunduh');
+    }catch(e){toast('Gagal: '+e.message);}
+  });
+}
 /** Excel: rekap iuran BPJS (kar + prs) per karyawan — periode aktif */
 function exportExcelBPJS(){
   var p=PA();

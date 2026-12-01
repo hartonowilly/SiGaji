@@ -155,6 +155,24 @@ declare var gajiTemplates: GajiTemplate[];
 declare var tunjVarBulan: Record<string, Record<string, Record<string, Rupiah>>>;
 declare var tunjVarLabels: Record<string, string>;
 declare var tunjVarColumns: Array<{ id: string; nama?: string }>;
+declare function isTunjVarBonusPrinsipalCol(col: { id?: string } | null | undefined): boolean;
+declare function isTunjVarBonusLumpCol(col: { id?: string; nama?: string } | null | undefined): boolean;
+declare function labelTunjVarKolom(col: { id?: string; nama?: string } | null | undefined): string;
+declare function getTunjVariabelForHitung(
+  nik: string,
+  pNama: string
+): Array<{ nama: string; nilai: number; tipe: string; prorata_ikut: boolean }>;
+declare function karyawanPunyaNorek(k: KaryawanPayroll | null | undefined): boolean;
+declare function rekapBayarPeriode(
+  p?: Periode | null,
+  gajiByNik?: Record<string, { neto?: number }>
+): {
+  transfer: Array<{ nik: string; nama: string; neto: number; bank: string; norek: string }>;
+  tunai: Array<{ nik: string; nama: string; neto: number; bank: string; norek: string }>;
+  totalTransfer: number;
+  totalTunai: number;
+  periode: string;
+};
 declare var approvals: Array<Record<string, any>>;
 declare var auditLog: Array<Record<string, any>>;
 /** NIK karyawan yang sedang dibuka di panel payroll. */

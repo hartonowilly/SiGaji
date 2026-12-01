@@ -3,7 +3,7 @@
 /* exported periodesFindById, periodesSortedByStart, sortPeriodesByPayrollYm, namaHL, ini,
    cutiManualTrackingYear, countCutiBersamaTrackingYear, cutiTerpakai, rincianCutiTahun,
    kuotaCutiDasar, bawaCutiTahunLalu, kuotaCutiKaryawan, sigajiKunciSisaCutiDariPeriode,
-   setPREnabled, setPRField, hitungPPhProgresif, normalizePphYtdSumber, setPphYtdAwal, sigajiKarPerluSaldoPphLama, syncTunjVarLabelsFromColumns,
+   setPREnabled, setPRField, hitungPPhProgresif, normalizePphYtdSumber, setPphYtdAwal, sigajiKarPerluSaldoPphLama, syncTunjVarLabelsFromColumns, rekapBayarPeriode, isTunjVarBonusPrinsipalCol,
    karyawanSortedAll, karyawanResignSampaiPeriode, cmpKarResignTglDesc, nextNikOtomatis, clearPphReturnPanel, canEditDataPadaTanggalIso,
    refreshKarSnapshotFromMaster, setSpPayrollView, getKarSnapshotProgress */
 // ── HELPERS ─────────────────────────────────────
@@ -1414,15 +1414,57 @@ function syncTunjVarLabelsFromColumns(){
   if(cols[1])tunjVarLabels.v2=cols[1].nama;
   if(cols[2])tunjVarLabels.v3=cols[2].nama;
 }
+function isTunjVarBonusPrinsipalCol(col){
+  return !!(col&&String(col.id||'').indexOf('bp_')===0);
+}
+function isTunjVarBonusLumpCol(col){
+  if(!col||isTunjVarBonusPrinsipalCol(col))return false;
+  return /^bonus$/i.test(String(col.nama||'').trim());
+}
+function tunjVarPunyaBonusPrinsipal(row,cols){
+  return (cols||[]).some(function(c){
+    return isTunjVarBonusPrinsipalCol(c)&&sigajiRp(row&&row[c.id])>0;
+  });
+}
+function labelTunjVarKolom(col){
+  var nama=String((col&&col.nama)||(col&&col.id)||'').trim()||'Tunjangan';
+  if(isTunjVarBonusPrinsipalCol(col)&&!/^bonus\b/i.test(nama))return 'Bonus — '+nama;
+  return nama;
+}
 function getTunjVariabelForHitung(nik,pNama){
   const row=(tunjVarBulan[pNama]||{})[nik]||{};
   const cols=getTunjVarColumnsResolved();
+  const skipLump=tunjVarPunyaBonusPrinsipal(row,cols);
   const out=[];
   cols.forEach(function(col){
     var nilai=sigajiRp(row[col.id]);
-    if(nilai>0)out.push({nama:col.nama||col.id,nilai:nilai,tipe:'tidak_tetap',prorata_ikut:false});
+    if(!(nilai>0))return;
+    if(skipLump&&isTunjVarBonusLumpCol(col))return;
+    out.push({nama:labelTunjVarKolom(col),nilai:nilai,tipe:'tidak_tetap',prorata_ikut:false});
   });
   return out;
+}
+function karyawanPunyaNorek(k){
+  return !!String(k&&k.norek||'').replace(/[^\d]/g,'');
+}
+/** Rekap THP periode: transfer bank vs petty cash (tanpa norek). */
+function rekapBayarPeriode(p,gajiByNik){
+  p=p||(typeof PA==='function'?PA():null);
+  var empty={transfer:[],tunai:[],totalTransfer:0,totalTunai:0,periode:p&&p.nama||''};
+  if(!p||!p.nama)return empty;
+  var list=typeof karyawanListPeriode==='function'?karyawanListPeriode(p):[];
+  var transfer=[],tunai=[];
+  list.forEach(function(k){
+    if(!k)return;
+    var g=(gajiByNik&&gajiByNik[k.nik])||hitungGaji(k,p.nama);
+    var neto=Math.round((g&&g.neto)||0);
+    if(neto<=0)return;
+    var rec={nik:k.nik,nama:k.nama||k.nik,neto:neto,bank:k.bank||'',norek:String(k.norek||'').replace(/[^\d]/g,'')};
+    if(karyawanPunyaNorek(k))transfer.push(rec);
+    else tunai.push(rec);
+  });
+  function tot(arr){return arr.reduce(function(s,x){return s+x.neto;},0);}
+  return{transfer:transfer,tunai:tunai,totalTransfer:tot(transfer),totalTunai:tot(tunai),periode:p.nama};
 }
 function prevPeriodeChrono(pnama){
   if(!periodes||!periodes.length)return null;

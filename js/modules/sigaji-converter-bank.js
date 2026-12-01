@@ -408,12 +408,15 @@
     var rows = [];
     var lewat = [];
     var catatan = [];
+    var tunai = [];
     list.forEach(function (k) {
       var g = hitungGaji(k, p.nama);
       var rek = String(k.norek || '').replace(/[^\d]/g, '');
       var nama = String(k.reknam || k.nama || '').toUpperCase().trim();
       if (!rek) {
-        lewat.push(k.nama + ' — no. rekening kosong');
+        var thp = Math.round((g && g.neto) || 0);
+        if (thp > 0) tunai.push({ nama: k.nama, jumlah: thp });
+        else lewat.push(k.nama + ' — tanpa rekening, THP nol');
         return;
       }
       var items = [];
@@ -445,7 +448,7 @@
         rows.push({ rekening: rek, nama: nama, jumlah: jumlah });
       });
     });
-    return { rows: rows, lewat: lewat, catatan: catatan };
+    return { rows: rows, lewat: lewat, catatan: catatan, tunai: tunai };
   }
 
   /** THR dibayar full netto (PPh THR dipotong dari gaji). */
@@ -551,6 +554,22 @@
       '<div class="u-muted-11">Keterangan tiap baris: <strong>' +
       escapeHtml([cfg.purpose_prefix, my.bulan, cfg.purpose_suffix].filter(Boolean).join(' ')) +
       '</strong></div></div>';
+    var tunaiList = hasil.tunai || [];
+    var totalTunai = tunaiList.reduce(function (s, x) { return s + (x.jumlah || 0); }, 0);
+    var totalTf = hasil.rows.reduce(function (s, x) { return s + (x.jumlah || 0); }, 0);
+    h += '<div class="conv-summary mt-md">' +
+      '<div><strong>' + hasil.rows.length + '</strong> orang transfer bank · <strong>' +
+      (typeof fmt === 'function' ? fmt(totalTf) : totalTf) + '</strong></div>' +
+      '<div><strong>' + tunaiList.length + '</strong> orang petty cash / tunai · <strong>' +
+      (typeof fmt === 'function' ? fmt(totalTunai) : totalTunai) + '</strong></div></div>';
+    if (tunaiList.length) {
+      h += '<div class="info-box info-amber font-11 mt-lg"><strong>Petty cash / tunai (' +
+        tunaiList.length + ' orang, ' + (typeof fmt === 'function' ? fmt(totalTunai) : totalTunai) +
+        ')</strong> — tidak masuk file transfer.<ul class="conv-list">' +
+        tunaiList.map(function (x) {
+          return '<li>' + escapeHtml(x.nama) + ' — ' + (typeof fmt === 'function' ? fmt(x.jumlah) : x.jumlah) + '</li>';
+        }).join('') + '</ul></div>';
+    }
     if (hasil.lewat.length) {
       h += '<div class="info-box info-amber font-11 mt-lg"><strong>Tidak diikutkan (' +
         hasil.lewat.length + ')</strong><ul class="conv-list">' +

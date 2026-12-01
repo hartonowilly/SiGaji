@@ -44,6 +44,7 @@ const suites = [
   'penyimpanan-lokal.test.mjs',
   'migrasi-pph-import.test.mjs',
   'pph-pt-lama.test.mjs',
+  'rekap-bayar-bonus.test.mjs',
   'impor-excel.test.mjs',
   'sinkron-delta.test.mjs',
   'cloud-tables-delta.test.mjs',

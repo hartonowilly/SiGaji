@@ -398,6 +398,36 @@ function renderPenggajianBody(skipTunjVar,gajiByNik){
       +(mobileCards.length?mobileCards.join(''):'<div class="u-muted-12 p-inset-xs">Belum ada karyawan di periode ini.</div>');
     wrap.innerHTML=h;
   }
+  if(typeof renderRekapBayarPenggajian==='function')renderRekapBayarPenggajian(gajiByNik);
+}
+function renderRekapBayarPenggajian(gajiByNik){
+  var host=document.getElementById('pg-rekap-bayar');
+  if(!host||typeof rekapBayarPeriode!=='function')return;
+  var p=typeof PA==='function'?PA():null;
+  var r=rekapBayarPeriode(p,gajiByNik);
+  function daftar(arr){
+    if(!arr.length)return '<div class="u-muted-11">Tidak ada</div>';
+    return '<ul class="pg-rekap-list">'+arr.map(function(x){
+      return '<li><span>'+escapeHtml(x.nama)+'</span><strong>'+fmt(x.neto)+'</strong></li>';
+    }).join('')+'</ul>';
+  }
+  host.innerHTML=
+    '<div class="ct">Rekap pembayaran (untuk akunting)</div>'+
+    '<p class="font-11 text-muted leading-normal mb-md">THP periode '+escapeHtml(r.periode||'-')+'. Transfer = ada no. rekening. Petty cash = norek kosong.</p>'+
+    '<div class="pg-rekap-grid">'+
+    '<div class="pg-rekap-box">'+
+    '<div class="font-11 fw-700 ct-brand mb-xs">Transfer bank</div>'+
+    '<div class="font-16 fw-800 mb-sm">'+fmt(r.totalTransfer)+' <span class="font-11 fw-600 text-muted">('+r.transfer.length+' orang)</span></div>'+
+    daftar(r.transfer)+
+    '</div>'+
+    '<div class="pg-rekap-box pg-rekap-tunai">'+
+    '<div class="font-11 fw-700 ct-warn mb-xs">Petty cash / tunai</div>'+
+    '<div class="font-16 fw-800 mb-sm">'+fmt(r.totalTunai)+' <span class="font-11 fw-600 text-muted">('+r.tunai.length+' orang)</span></div>'+
+    daftar(r.tunai)+
+    '</div></div>'+
+    '<div class="fl gap1 mt-md flex-wrap">'+
+    '<button type="button" class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="exportExcelRekapBayar">Excel rekap bayar</button>'+
+    '</div>';
 }
 function pgBukaKartu(nik){
   var prev=window.__sigajiPgOpenNik;
