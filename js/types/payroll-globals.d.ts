@@ -157,6 +157,10 @@ declare var tunjVarLabels: Record<string, string>;
 declare var tunjVarColumns: Array<{ id: string; nama?: string }>;
 declare function isTunjVarBonusPrinsipalCol(col: { id?: string } | null | undefined): boolean;
 declare function isTunjVarBonusLumpCol(col: { id?: string; nama?: string } | null | undefined): boolean;
+declare function sumTunjVarBonusPrinsipal(
+  row: Record<string, Rupiah> | null | undefined,
+  cols: Array<{ id?: string; nama?: string }>
+): number;
 declare function labelTunjVarKolom(col: { id?: string; nama?: string } | null | undefined): string;
 declare function getTunjVariabelForHitung(
   nik: string,
@@ -165,12 +169,15 @@ declare function getTunjVariabelForHitung(
 declare function karyawanPunyaNorek(k: KaryawanPayroll | null | undefined): boolean;
 declare function rekapBayarPeriode(
   p?: Periode | null,
-  gajiByNik?: Record<string, { neto?: number }>
+  gajiByNik?: Record<string, { neto?: number; thrBruto?: number }>
 ): {
-  transfer: Array<{ nik: string; nama: string; neto: number; bank: string; norek: string }>;
-  tunai: Array<{ nik: string; nama: string; neto: number; bank: string; norek: string }>;
+  transfer: Array<{ nik: string; nama: string; neto: number; thr: number; bank: string; norek: string }>;
+  tunai: Array<{ nik: string; nama: string; neto: number; thr: number; bank: string; norek: string }>;
   totalTransfer: number;
   totalTunai: number;
+  totalThrTransfer: number;
+  totalThrTunai: number;
+  adaThr: boolean;
   periode: string;
 };
 declare var approvals: Array<Record<string, any>>;
