@@ -411,7 +411,7 @@ function renderRekapBayarPenggajian(gajiByNik){
       return '<li><span>'+escapeHtml(x.nama)+'</span><strong>'+fmt(x.neto)+'</strong></li>';
     }).join('')+'</ul>';
   }
-  host.innerHTML=
+  var html=
     '<div class="ct">Rekap pembayaran (untuk akunting)</div>'+
     '<p class="font-11 text-muted leading-normal mb-md">THP periode '+escapeHtml(r.periode||'-')+'. Transfer = ada no. rekening. Petty cash = norek kosong.</p>'+
     '<div class="pg-rekap-grid">'+
@@ -428,6 +428,7 @@ function renderRekapBayarPenggajian(gajiByNik){
     '<div class="fl gap1 mt-md flex-wrap">'+
     '<button type="button" class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="exportExcelRekapBayar">Excel rekap bayar</button>'+
     '</div>';
+  host.innerHTML=html;
 }
 function pgBukaKartu(nik){
   var prev=window.__sigajiPgOpenNik;
