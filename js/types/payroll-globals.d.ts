@@ -161,6 +161,10 @@ declare function sumTunjVarBonusPrinsipal(
   row: Record<string, Rupiah> | null | undefined,
   cols: Array<{ id?: string; nama?: string }>
 ): number;
+declare function tunjVarKosongkanBonusLumpJikaPrinsipal(
+  row: Record<string, Rupiah> | null | undefined,
+  cols: Array<{ id?: string; nama?: string }>
+): string[];
 declare function labelTunjVarKolom(col: { id?: string; nama?: string } | null | undefined): string;
 declare function getTunjVariabelForHitung(
   nik: string,

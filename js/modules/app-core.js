@@ -3,7 +3,7 @@
 /* exported periodesFindById, periodesSortedByStart, sortPeriodesByPayrollYm, namaHL, ini,
    cutiManualTrackingYear, countCutiBersamaTrackingYear, cutiTerpakai, rincianCutiTahun,
    kuotaCutiDasar, bawaCutiTahunLalu, kuotaCutiKaryawan, sigajiKunciSisaCutiDariPeriode,
-   setPREnabled, setPRField, hitungPPhProgresif, normalizePphYtdSumber, setPphYtdAwal, sigajiKarPerluSaldoPphLama, syncTunjVarLabelsFromColumns, rekapBayarPeriode, isTunjVarBonusPrinsipalCol, sumTunjVarBonusPrinsipal,
+   setPREnabled, setPRField, hitungPPhProgresif, normalizePphYtdSumber, setPphYtdAwal, sigajiKarPerluSaldoPphLama, syncTunjVarLabelsFromColumns, rekapBayarPeriode, isTunjVarBonusPrinsipalCol, sumTunjVarBonusPrinsipal, tunjVarKosongkanBonusLumpJikaPrinsipal,
    karyawanSortedAll, karyawanResignSampaiPeriode, cmpKarResignTglDesc, nextNikOtomatis, clearPphReturnPanel, canEditDataPadaTanggalIso,
    refreshKarSnapshotFromMaster, setSpPayrollView, getKarSnapshotProgress */
 // ── HELPERS ─────────────────────────────────────
@@ -1429,6 +1429,18 @@ function sumTunjVarBonusPrinsipal(row,cols){
 }
 function tunjVarPunyaBonusPrinsipal(row,cols){
   return sumTunjVarBonusPrinsipal(row,cols)>0;
+}
+/** Hapus isian Bonus gabungan lama begitu ada nominal prinsipal, supaya tidak hidup lagi jika prinsipal dikosongkan. */
+function tunjVarKosongkanBonusLumpJikaPrinsipal(row,cols){
+  var ids=[];
+  if(!row||!tunjVarPunyaBonusPrinsipal(row,cols))return ids;
+  (cols||[]).forEach(function(c){
+    if(!isTunjVarBonusLumpCol(c))return;
+    if(!(sigajiRp(row[c.id])>0))return;
+    row[c.id]=0;
+    ids.push(c.id);
+  });
+  return ids;
 }
 function labelTunjVarKolom(col){
   var nama=String((col&&col.nama)||(col&&col.id)||'').trim()||'Tunjangan';

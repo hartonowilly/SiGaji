@@ -56,6 +56,18 @@ const itemsAuto = px.getTunjVariabelForHitung('K3', 'Maret 2026');
 assertEq('hitung = jumlah prinsipal, bukan kolom Bonus', itemsAuto.reduce(function (s, t) { return s + t.nilai; }, 0), 300_000);
 assert('auto: tidak pakai Bonus gabungan', itemsAuto.every(function (t) { return t.nama !== 'Bonus'; }));
 
+const sisaLama = { v1: 1_500_000, bp_acme: 0, bp_beta: 0 };
+assertEq('tanpa prinsipal: Bonus lama tidak dihapus', px.tunjVarKosongkanBonusLumpJikaPrinsipal(sisaLama, px.tunjVarColumns).length, 0);
+assertEq('tanpa prinsipal: nilai Bonus tetap', sisaLama.v1, 1_500_000);
+sisaLama.bp_acme = 600_000;
+const hapus = px.tunjVarKosongkanBonusLumpJikaPrinsipal(sisaLama, px.tunjVarColumns);
+assert('prinsipal pertama: kolom Bonus dikosongkan', hapus.indexOf('v1') >= 0);
+assertEq('Bonus lama jadi 0', sisaLama.v1, 0);
+sisaLama.bp_acme = 0;
+px.tunjVarBulan['Maret 2026'].K4 = sisaLama;
+const setelahHapus = px.getTunjVariabelForHitung('K4', 'Maret 2026');
+assert('setelah prinsipal nol: Bonus 1,5jt tidak hidup lagi', setelahHapus.every(function (t) { return t.nilai !== 1_500_000; }));
+
 const bank = {
   nik: 'K-BANK', nama: 'Ani', masuk: '2020-01-01', ptkp: 'TK0', tipe_kerja: 'tetap',
   gapok: 5_000_000, norek: '1234567890', bank: 'BCA',
@@ -98,5 +110,9 @@ assert('kartu rekap di Proses Gaji', tpl.indexOf('id="pg-rekap-bayar"') >= 0);
 assert('tombol excel rekap bayar', tpl.indexOf('exportExcelRekapBayar') >= 0);
 const tv = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js/modules/app-hr-tunjvar.js'), 'utf8');
 assert('tombol tambah prinsipal', tv.indexOf('addPrinsipalBonusColumn') >= 0);
+const lap = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js/modules/app-reports.js'), 'utf8');
+assert('format ringkasan Excel baris Transfer', lap.indexOf('xlsxSetNumFmtRange(wsR,2,adaThr?8:6,adaThr?10:8') >= 0);
+assert('format kolom THR ringkasan', lap.indexOf('xlsxSetNumFmtRange(wsR,3,8,10') >= 0);
+assert('format kolom dana ringkasan', lap.indexOf('xlsxSetNumFmtRange(wsR,4,8,10') >= 0);
 
 console.log('rekap-bayar-bonus.test.mjs: all passed');
