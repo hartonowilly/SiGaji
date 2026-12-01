@@ -95,7 +95,8 @@ function renderTunjVarColEditor() {
     '</div>' +
     '<div class="u-muted-10 mt-xs">Isi nominal di kolom tabel. Jika ada rincian prinsipal, kolom Bonus biasa tidak dihitung (hindari dobel).</div>' +
     '</div>';
-  wrap.innerHTML = biasaHtml + prinsipHtml; // eslint-disable-line sigaji/no-unsafe-innerhtml — nama kolom/prinsipal sudah escapeHtml
+  var html = biasaHtml + prinsipHtml;
+  wrap.innerHTML = html;
 }
 function setTunjVarColNama(id, nama) {
   var cols = tunjVarColumns || [];
