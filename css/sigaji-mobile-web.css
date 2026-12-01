@@ -1003,3 +1003,6 @@ html.sigaji-mobile-nav #pg-penggajian .btn-sm {
   min-height: 40px;
   padding: 8px 12px;
 }
+html.sigaji-mobile-nav .pg-rekap-grid {
+  grid-template-columns: 1fr;
+}

@@ -42,9 +42,15 @@ function renderTunjVarColEditor() {
   var wrap = document.getElementById('tunjvar-col-editor');
   if (!wrap) return;
   var cols = getTunjVarColumnsResolved();
-  wrap.innerHTML =
+  var biasa = cols.filter(function (c) {
+    return typeof isTunjVarBonusPrinsipalCol !== 'function' || !isTunjVarBonusPrinsipalCol(c);
+  });
+  var prinsip = cols.filter(function (c) {
+    return typeof isTunjVarBonusPrinsipalCol === 'function' && isTunjVarBonusPrinsipalCol(c);
+  });
+  var biasaHtml =
     '<div class="fl flex-wrap gap-md items-end">' +
-    cols
+    biasa
       .map(function (c) {
         return (
           '<div class="fg m-0 min-w-160"><label class="font-10">Nama kolom</label><div class="fl items-center" style="gap:4px">' +
@@ -63,6 +69,34 @@ function renderTunjVarColEditor() {
       })
       .join('') +
     '</div>';
+  var prinsipHtml =
+    '<div class="tunjvar-prinsip-box mt-sm">' +
+    '<div class="font-10 fw-700 mb-xs">Prinsipal bonus (tampil di slip: Bonus — nama)</div>' +
+    '<div class="fl flex-wrap gap-xs items-center mb-xs">' +
+    prinsip
+      .map(function (c) {
+        return (
+          '<span class="bdg b-ok fl items-center gap-xs">' +
+          escapeHtml(c.nama) +
+          (cols.length > 1
+            ? '<button type="button" class="btn btn-xs btn-r" title="Hapus prinsipal"' +
+              sigajiDataAction('hapus-tunjvar-col', { 'col-id': c.id }) +
+              '>&#10007;</button>'
+            : '') +
+          '</span>'
+        );
+      })
+      .join('') +
+    '</div>' +
+    '<div class="fl gap-xs items-end flex-wrap">' +
+    '<div class="fg m-0 min-w-160"><label class="font-10">Nama prinsipal</label>' +
+    '<input class="comp-inp font-12" id="tunjvar-prinsip-nama" placeholder="mis. PT Maju" maxlength="60"></div>' +
+    '<button type="button" class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="addPrinsipalBonusColumn">+ Prinsipal</button>' +
+    '</div>' +
+    '<div class="u-muted-10 mt-xs">Isi nominal di kolom tabel. Jika ada rincian prinsipal, kolom Bonus biasa tidak dihitung (hindari dobel).</div>' +
+    '</div>';
+  var html = biasaHtml + prinsipHtml;
+  wrap.innerHTML = html;
 }
 function setTunjVarColNama(id, nama) {
   var cols = tunjVarColumns || [];
@@ -74,6 +108,36 @@ function setTunjVarColNama(id, nama) {
   saveAll();
   renderTunjVariabelBulan();
   renderPenggajian(true);
+}
+function addPrinsipalBonusColumn() {
+  var inp = document.getElementById('tunjvar-prinsip-nama');
+  var nama = inp && inp.value ? String(inp.value).trim() : '';
+  if (!nama) {
+    toast('Isi nama prinsipal');
+    return;
+  }
+  if (!tunjVarColumns) tunjVarColumns = [];
+  var ada = tunjVarColumns.some(function (c) {
+    return (
+      typeof isTunjVarBonusPrinsipalCol === 'function' &&
+      isTunjVarBonusPrinsipalCol(c) &&
+      String(c.nama || '').toLowerCase() === nama.toLowerCase()
+    );
+  });
+  if (ada) {
+    toast('Prinsipal itu sudah ada');
+    return;
+  }
+  tunjVarColumns.push({
+    id: 'bp_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+    nama: nama,
+  });
+  if (inp) inp.value = '';
+  syncTunjVarLabelsFromColumns();
+  saveAll();
+  renderTunjVariabelBulan();
+  renderPenggajian(true);
+  toast('Prinsipal ditambahkan — isi nominal di tabel');
 }
 function addTunjVarColumn() {
   if (!tunjVarColumns) tunjVarColumns = [];
@@ -120,10 +184,12 @@ function refreshTunjVarTotals() {
   if (!tunjVarBulan[pn]) return;
   karyawan.forEach(function (k) {
     var r = tunjVarBulan[pn][k.nik] || {};
+    var skipLump = typeof tunjVarPunyaBonusPrinsipal === 'function' && tunjVarPunyaBonusPrinsipal(r, cols);
     var sum = 0;
     cols.forEach(function (c) {
       var v = sigajiRp(r[c.id]);
       if (isNaN(v)) v = 0;
+      if (skipLump && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c)) return;
       Lsum[c.id] += v;
       sum += v;
     });
@@ -399,18 +465,21 @@ function renderTunjVariabelBulan() {
     '<th class="text-center sticky-no" style="min-width:42px">No</th><th class="sticky-name">Karyawan</th>' +
     cols
       .map(function (c) {
-        return '<th class="num" style="min-width:110px">' + escapeHtml(c.nama) + '</th>';
+        var h =
+          typeof labelTunjVarKolom === 'function' ? labelTunjVarKolom(c) : c.nama;
+        return '<th class="num" style="min-width:110px">' + escapeHtml(h) + '</th>';
       })
       .join('') +
     '<th class="num">Jumlah</th>';
   var rows = listK.map(function (k, idx) {
     var r = tunjVarBulan[pn][k.nik] || {};
+    var skipLump = typeof tunjVarPunyaBonusPrinsipal === 'function' && tunjVarPunyaBonusPrinsipal(r, cols);
     var sum = 0;
     var tds = cols
       .map(function (c) {
         var v = sigajiRp(r[c.id]);
         if (isNaN(v)) v = 0;
-        sum += v;
+        if (!(skipLump && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c))) sum += v;
         return (
           '<td><div class="tunjvar-cell-wrap">' +
           '<input type="text" class="tunjvar-inp inp-rp tunjvar-inp-narrow" value="' +
