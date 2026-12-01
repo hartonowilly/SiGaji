@@ -93,7 +93,7 @@ function renderTunjVarColEditor() {
     '<input class="comp-inp font-12" id="tunjvar-prinsip-nama" placeholder="mis. PT Maju" maxlength="60"></div>' +
     '<button type="button" class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="addPrinsipalBonusColumn">+ Prinsipal</button>' +
     '</div>' +
-    '<div class="u-muted-10 mt-xs">Isi nominal di kolom tabel. Jika ada rincian prinsipal, kolom Bonus biasa tidak dihitung (hindari dobel).</div>' +
+    '<div class="u-muted-10 mt-xs">Isi nominal per prinsipal di tabel. Kolom Bonus terisi otomatis (jumlah prinsipal) dan tidak dihitung lagi di gaji (hindari dobel).</div>' +
     '</div>';
   var html = biasaHtml + prinsipHtml;
   wrap.innerHTML = html;
@@ -174,6 +174,19 @@ function hapusTunjVarColumn(id) {
   renderPenggajian(true);
   toast('Kolom dihapus');
 }
+function tunjVarNilaiSelTampil(r, c, cols, skipLump) {
+  var v = sigajiRp(r && r[c.id]);
+  if (isNaN(v)) v = 0;
+  if (
+    skipLump &&
+    typeof isTunjVarBonusLumpCol === 'function' &&
+    isTunjVarBonusLumpCol(c) &&
+    typeof sumTunjVarBonusPrinsipal === 'function'
+  ) {
+    return sumTunjVarBonusPrinsipal(r, cols);
+  }
+  return v;
+}
 function refreshTunjVarTotals() {
   var pn = PA().nama;
   var cols = getTunjVarColumnsResolved();
@@ -182,33 +195,58 @@ function refreshTunjVarTotals() {
     Lsum[c.id] = 0;
   });
   if (!tunjVarBulan[pn]) return;
+  var grandRows = 0;
   karyawan.forEach(function (k) {
     var r = tunjVarBulan[pn][k.nik] || {};
     var skipLump = typeof tunjVarPunyaBonusPrinsipal === 'function' && tunjVarPunyaBonusPrinsipal(r, cols);
     var sum = 0;
     cols.forEach(function (c) {
-      var v = sigajiRp(r[c.id]);
-      if (isNaN(v)) v = 0;
-      if (skipLump && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c)) return;
-      Lsum[c.id] += v;
-      sum += v;
+      var v = tunjVarNilaiSelTampil(r, c, cols, skipLump);
+      var skipAdd =
+        skipLump && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c);
+      if (!skipAdd) {
+        Lsum[c.id] += v;
+        sum += v;
+      } else {
+        Lsum[c.id] += v;
+      }
+      var inp = document.querySelector(
+        'input.tunjvar-inp[data-nik="' + k.nik + '"][data-col-id="' + c.id + '"]'
+      );
+      if (inp && inp instanceof HTMLInputElement && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c)) {
+        var lockedNow = typeof isPeriodeLocked === 'function' && isPeriodeLocked(pn);
+        if (skipAdd) {
+          if (typeof formatRpInputNum === 'function') inp.value = formatRpInputNum(v);
+          inp.setAttribute('readonly', 'readonly');
+          inp.disabled = true;
+          inp.classList.add('tunjvar-inp-auto');
+          inp.title = 'Jumlah otomatis dari bonus prinsipal';
+        } else {
+          inp.removeAttribute('readonly');
+          inp.disabled = !!lockedNow;
+          inp.classList.remove('tunjvar-inp-auto');
+          inp.removeAttribute('title');
+        }
+      }
     });
     var el = document.querySelector('[data-tunjvar-sum="' + k.nik + '"]');
     if (el) el.textContent = fmt(sum);
+    grandRows += sum;
   });
   var foot = document.getElementById('tunjvar-foot');
   if (foot) {
     var parts = cols.map(function (c) {
-      return '<strong>' + escapeHtml(c.nama) + '</strong> ' + fmt(Lsum[c.id] || 0);
+      var nm =
+        typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c)
+          ? c.nama + ' (total)'
+          : c.nama;
+      return '<strong>' + escapeHtml(nm) + '</strong> ' + fmt(Lsum[c.id] || 0);
     });
-    var grand = cols.reduce(function (s, c) {
-      return s + (Lsum[c.id] || 0);
-    }, 0);
     foot.innerHTML =
       'Ringkasan periode ini: ' +
       parts.join(' · ') +
       ' · Total keseluruhan <strong>' +
-      fmt(grand) +
+      fmt(grandRows) +
       '</strong>';
   }
 }
@@ -225,6 +263,20 @@ function setTunjVarNilai(nik, vKey, val) {
   var pn = p && p.nama;
   if (!pn) return;
   if (typeof isPeriodeLocked === 'function' && isPeriodeLocked(pn)) return;
+  var cols = typeof getTunjVarColumnsResolved === 'function' ? getTunjVarColumnsResolved() : [];
+  var colTulis = cols.find(function (c) {
+    return c && c.id === vKey;
+  });
+  if (
+    colTulis &&
+    typeof isTunjVarBonusLumpCol === 'function' &&
+    isTunjVarBonusLumpCol(colTulis) &&
+    typeof tunjVarPunyaBonusPrinsipal === 'function' &&
+    tunjVarPunyaBonusPrinsipal((tunjVarBulan[pn] || {})[nik] || {}, cols)
+  ) {
+    refreshTunjVarTotals();
+    return;
+  }
   if (!tunjVarBulan[pn]) tunjVarBulan[pn] = {};
   if (!tunjVarBulan[pn][nik]) tunjVarBulan[pn][nik] = {};
   var n = Math.max(0, parseRpInput(val));
@@ -289,7 +341,9 @@ function exportTunjVarExcelTemplate() {
       var r = (tunjVarBulan[pn] || {})[k.nik] || {};
       var row = [k.nik, k.nama];
       cols.forEach(function (c) {
-        var v = sigajiRp(r[c.id]);
+        var skipLump =
+          typeof tunjVarPunyaBonusPrinsipal === 'function' && tunjVarPunyaBonusPrinsipal(r, cols);
+        var v = tunjVarNilaiSelTampil(r, c, cols, skipLump);
         row.push(isNaN(v) ? 0 : v);
       });
       aoa.push(row);
@@ -387,6 +441,19 @@ function importTunjVarExcel(inp) {
           seenNik[nik] = true;
           if (!tunjVarBulan[pn][nik]) tunjVarBulan[pn][nik] = {};
           colMap.forEach(function (cm) {
+            var colDef = cols.find(function (x) {
+              return x.id === cm.id;
+            });
+            if (
+              colDef &&
+              typeof isTunjVarBonusLumpCol === 'function' &&
+              isTunjVarBonusLumpCol(colDef) &&
+              cols.some(function (x) {
+                return typeof isTunjVarBonusPrinsipalCol === 'function' && isTunjVarBonusPrinsipalCol(x);
+              })
+            ) {
+              return;
+            }
             var cell = row[cm.idx];
             var v = typeof sigajiRp === 'function' ? sigajiRp(cell) : Math.round(Number(cell) || 0);
             if (v) tunjVarBulan[pn][nik][cm.id] = Math.max(0, Math.round(v));
@@ -467,6 +534,10 @@ function renderTunjVariabelBulan() {
       .map(function (c) {
         var h =
           typeof labelTunjVarKolom === 'function' ? labelTunjVarKolom(c) : c.nama;
+        if (typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c) &&
+            cols.some(function (x) { return typeof isTunjVarBonusPrinsipalCol === 'function' && isTunjVarBonusPrinsipalCol(x); })) {
+          h = (c.nama || 'Bonus') + ' (total)';
+        }
         return '<th class="num" style="min-width:110px">' + escapeHtml(h) + '</th>';
       })
       .join('') +
@@ -477,15 +548,18 @@ function renderTunjVariabelBulan() {
     var sum = 0;
     var tds = cols
       .map(function (c) {
-        var v = sigajiRp(r[c.id]);
-        if (isNaN(v)) v = 0;
-        if (!(skipLump && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c))) sum += v;
+        var autoLump = skipLump && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c);
+        var v = tunjVarNilaiSelTampil(r, c, cols, skipLump);
+        if (!autoLump) sum += v;
         return (
           '<td><div class="tunjvar-cell-wrap">' +
-          '<input type="text" class="tunjvar-inp inp-rp tunjvar-inp-narrow" value="' +
+          '<input type="text" class="tunjvar-inp inp-rp tunjvar-inp-narrow' +
+          (autoLump ? ' tunjvar-inp-auto' : '') +
+          '" value="' +
           formatRpInputNum(v) +
           '" data-rp="1"' +
-          (locked ? ' disabled' : '') +
+          (locked || autoLump ? ' disabled' : '') +
+          (autoLump ? ' readonly title="Jumlah otomatis dari bonus prinsipal"' : '') +
           sigajiDataAction('tunjvar-commit', { nik: k.nik, 'col-id': c.id }) +
           '></div></td>'
         );

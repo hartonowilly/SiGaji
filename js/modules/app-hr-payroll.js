@@ -405,26 +405,41 @@ function renderRekapBayarPenggajian(gajiByNik){
   if(!host||typeof rekapBayarPeriode!=='function')return;
   var p=typeof PA==='function'?PA():null;
   var r=rekapBayarPeriode(p,gajiByNik);
+  var adaThr=!!r.adaThr;
   function daftar(arr){
     if(!arr.length)return '<div class="u-muted-11">Tidak ada</div>';
     return '<ul class="pg-rekap-list">'+arr.map(function(x){
-      return '<li><span>'+escapeHtml(x.nama)+'</span><strong>'+fmt(x.neto)+'</strong></li>';
+      var kanan=adaThr
+        ? '<span class="pg-rekap-nums"><strong>'+fmt(x.neto||0)+'</strong><small>THR '+fmt(x.thr||0)+'</small></span>'
+        : '<strong>'+fmt(x.neto||0)+'</strong>';
+      return '<li><span>'+escapeHtml(x.nama)+'</span>'+kanan+'</li>';
     }).join('')+'</ul>';
+  }
+  function blokKantong(judul,cls,list,thp,thr){
+    var dana=thp+(adaThr?thr:0);
+    return '<div class="pg-rekap-box'+cls+'">'+
+      '<div class="font-11 fw-700 '+(cls?'ct-warn':'ct-brand')+' mb-xs">'+judul+'</div>'+
+      (adaThr
+        ? '<div class="font-12 mb-xs">Gaji (THP) <strong>'+fmt(thp)+'</strong></div>'+
+          '<div class="font-12 mb-xs">THR (full, tanpa PPh) <strong>'+fmt(thr)+'</strong></div>'+
+          '<div class="font-16 fw-800 mb-sm">Dana '+fmt(dana)+' <span class="font-11 fw-600 text-muted">('+list.length+' orang)</span></div>'
+        : '<div class="font-16 fw-800 mb-sm">'+fmt(thp)+' <span class="font-11 fw-600 text-muted">('+list.length+' orang)</span></div>')+
+      daftar(list)+
+      '</div>';
   }
   var html=
     '<div class="ct">Rekap pembayaran (untuk akunting)</div>'+
-    '<p class="font-11 text-muted leading-normal mb-md">THP periode '+escapeHtml(r.periode||'-')+'. Transfer = ada no. rekening. Petty cash = norek kosong.</p>'+
+    '<p class="font-11 text-muted leading-normal mb-md">Periode '+escapeHtml(r.periode||'-')+'. Transfer = ada no. rekening. Petty cash = norek kosong.'+
+    (adaThr?' THR dibayar full tanpa potong PPh; PPh gaji + PPh THR dipotong di THP gaji akhir bulan.':'')+
+    '</p>'+
     '<div class="pg-rekap-grid">'+
-    '<div class="pg-rekap-box">'+
-    '<div class="font-11 fw-700 ct-brand mb-xs">Transfer bank</div>'+
-    '<div class="font-16 fw-800 mb-sm">'+fmt(r.totalTransfer)+' <span class="font-11 fw-600 text-muted">('+r.transfer.length+' orang)</span></div>'+
-    daftar(r.transfer)+
+    blokKantong('Transfer bank','',r.transfer,r.totalTransfer,r.totalThrTransfer)+
+    blokKantong('Petty cash / tunai',' pg-rekap-tunai',r.tunai,r.totalTunai,r.totalThrTunai)+
     '</div>'+
-    '<div class="pg-rekap-box pg-rekap-tunai">'+
-    '<div class="font-11 fw-700 ct-warn mb-xs">Petty cash / tunai</div>'+
-    '<div class="font-16 fw-800 mb-sm">'+fmt(r.totalTunai)+' <span class="font-11 fw-600 text-muted">('+r.tunai.length+' orang)</span></div>'+
-    daftar(r.tunai)+
-    '</div></div>'+
+    (adaThr
+      ? '<div class="font-12 fw-700 mt-md">Total dana keluar '+fmt(r.totalTransfer+r.totalTunai+r.totalThrTransfer+r.totalThrTunai)+
+        ' <span class="fw-600 text-muted">(gaji '+fmt(r.totalTransfer+r.totalTunai)+' + THR '+fmt(r.totalThrTransfer+r.totalThrTunai)+')</span></div>'
+      : '')+
     '<div class="fl gap1 mt-md flex-wrap">'+
     '<button type="button" class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="exportExcelRekapBayar">Excel rekap bayar</button>'+
     '</div>';

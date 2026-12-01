@@ -15,7 +15,7 @@ function assert(name, cond) {
 const src = fs.readFileSync(path.join(ROOT, 'js/modules/app-hr-tunjvar.js'), 'utf8');
 const html = fs.readFileSync(path.join(ROOT, 'index.template.html'), 'utf8');
 
-assert('sel selalu input tunjvar-inp', src.indexOf("class=\"tunjvar-inp inp-rp tunjvar-inp-narrow\"") >= 0);
+assert('sel selalu input tunjvar-inp', src.indexOf('class="tunjvar-inp inp-rp tunjvar-inp-narrow') >= 0);
 assert('tidak ada tombol Edit sel', !/sigajiDataAction\('tunjvar-unlock'/.test(src));
 assert('tidak ada tombol Simpan sel', !/>Simpan<\/button>/.test(src));
 const setFn = src.match(/function setTunjVarNilai\([\s\S]*?\nfunction /);
