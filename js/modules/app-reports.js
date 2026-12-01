@@ -347,7 +347,7 @@ function exportExcelDaftarRekening(){
     }catch(e){toast('Gagal: '+e.message);}
   });
 }
-/** Excel: transfer bank vs petty cash (THP) untuk akunting. */
+/** Excel: transfer bank vs petty cash (THP + THR full) untuk akunting. */
 function exportExcelRekapBayar(){
   var p=PA();
   if(typeof rekapBayarPeriode!=='function'){toast('Rekap bayar belum siap');return;}
@@ -356,32 +356,54 @@ function exportExcelRekapBayar(){
     try{
       var pt=(perusahaan.nama||'PERUSAHAAN').toUpperCase();
       var wb=XLSX.utils.book_new();
-      var ringkasan=[
-        ['REKAP PEMBAYARAN PAYROLL'],
-        [pt],
-        ['Periode',p.nama||''],
-        ['Tanggal bayar',p.bayar||p.end||''],
-        [],
-        ['Kantong','Orang','Total THP'],
-        ['Transfer bank',r.transfer.length,r.totalTransfer],
-        ['Petty cash / tunai',r.tunai.length,r.totalTunai],
-        ['Jumlah',r.transfer.length+r.tunai.length,r.totalTransfer+r.totalTunai],
-      ];
+      var adaThr=!!r.adaThr;
+      var ringkasan=[['REKAP PEMBAYARAN PAYROLL'],[pt],['Periode',p.nama||''],['Tanggal bayar gaji',p.bayar||p.end||'']];
+      if(adaThr){
+        ringkasan.push(['Tanggal bayar THR',p.thr_bayar||'']);
+        ringkasan.push(['Catatan','THR dibayar full tanpa potong PPh. PPh gaji + PPh THR dipotong di THP gaji.']);
+      }
+      ringkasan.push([]);
+      if(adaThr){
+        ringkasan.push(['Kantong','Orang','Gaji THP','THR (full)','Dana keluar']);
+        ringkasan.push(['Transfer bank',r.transfer.length,r.totalTransfer,r.totalThrTransfer,r.totalTransfer+r.totalThrTransfer]);
+        ringkasan.push(['Petty cash / tunai',r.tunai.length,r.totalTunai,r.totalThrTunai,r.totalTunai+r.totalThrTunai]);
+        ringkasan.push(['Jumlah',r.transfer.length+r.tunai.length,r.totalTransfer+r.totalTunai,r.totalThrTransfer+r.totalThrTunai,r.totalTransfer+r.totalTunai+r.totalThrTransfer+r.totalThrTunai]);
+      }else{
+        ringkasan.push(['Kantong','Orang','Total THP']);
+        ringkasan.push(['Transfer bank',r.transfer.length,r.totalTransfer]);
+        ringkasan.push(['Petty cash / tunai',r.tunai.length,r.totalTunai]);
+        ringkasan.push(['Jumlah',r.transfer.length+r.tunai.length,r.totalTransfer+r.totalTunai]);
+      }
       var wsR=XLSX.utils.aoa_to_sheet(ringkasan);
-      wsR['!cols']=[{wch:28},{wch:12},{wch:18}];
-      xlsxSetNumFmtRange(wsR,2,6,8,'#,##0');
+      wsR['!cols']=[{wch:28},{wch:12},{wch:18},{wch:16},{wch:18}];
+      xlsxSetNumFmtRange(wsR,2,adaThr?9:7,adaThr?11:9,'#,##0');
       XLSX.utils.book_append_sheet(wb,wsR,'Ringkasan');
       function sheetOrang(judul,list){
-        var rows=[[judul],[pt,'Periode '+ (p.nama||'')],[],['NO','NAMA','NIK','BANK','NO REKENING','THP']];
+        var hdr=adaThr?['NO','NAMA','NIK','BANK','NO REKENING','THP GAJI','THR','DANA']:['NO','NAMA','NIK','BANK','NO REKENING','THP'];
+        var rows=[[judul],[pt,'Periode '+ (p.nama||'')],[],hdr];
         list.forEach(function(x,i){
-          rows.push([i+1,String(x.nama||'').toUpperCase(),x.nik,x.bank||'',x.norek||'(tunai)',x.neto]);
+          var line=[i+1,String(x.nama||'').toUpperCase(),x.nik,x.bank||'',x.norek||'(tunai)',x.neto||0];
+          if(adaThr)line.push(x.thr||0,(x.neto||0)+(x.thr||0));
+          rows.push(line);
         });
         rows.push([]);
-        rows.push(['','','','','TOTAL',list.reduce(function(s,x){return s+x.neto;},0)]);
+        if(adaThr){
+          var totN=list.reduce(function(s,x){return s+(x.neto||0);},0);
+          var totT=list.reduce(function(s,x){return s+(x.thr||0);},0);
+          rows.push(['','','','','TOTAL',totN,totT,totN+totT]);
+        }else{
+          rows.push(['','','','','TOTAL',list.reduce(function(s,x){return s+(x.neto||0);},0)]);
+        }
         var ws=XLSX.utils.aoa_to_sheet(rows);
-        ws['!cols']=[{wch:6},{wch:28},{wch:12},{wch:14},{wch:18},{wch:16}];
+        ws['!cols']=[{wch:6},{wch:28},{wch:12},{wch:14},{wch:18},{wch:16},{wch:14},{wch:16}];
         xlsxSetNumFmtRange(ws,5,4,3+list.length,'#,##0');
         xlsxSetNumFmtRange(ws,5,5+list.length,5+list.length,'#,##0');
+        if(adaThr){
+          xlsxSetNumFmtRange(ws,6,4,3+list.length,'#,##0');
+          xlsxSetNumFmtRange(ws,7,4,3+list.length,'#,##0');
+          xlsxSetNumFmtRange(ws,6,5+list.length,5+list.length,'#,##0');
+          xlsxSetNumFmtRange(ws,7,5+list.length,5+list.length,'#,##0');
+        }
         return ws;
       }
       XLSX.utils.book_append_sheet(wb,sheetOrang('TRANSFER BANK',r.transfer),'Transfer');

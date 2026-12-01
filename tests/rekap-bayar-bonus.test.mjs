@@ -32,6 +32,7 @@ const px = loadPayrollCore({
     'Maret 2026': {
       K1: { v1: 1_000_000, bp_acme: 600_000, bp_beta: 400_000 },
       K2: { v1: 250_000 },
+      K3: { v1: 999_000, bp_acme: 100_000, bp_beta: 200_000 },
     },
   },
 });
@@ -46,6 +47,14 @@ assert('pecah: ada Bonus — Beta', itemsPecah.some(function (t) { return t.nama
 
 const itemsLump = px.getTunjVariabelForHitung('K2', 'Maret 2026');
 assert('tanpa prinsipal: kolom Bonus tetap', itemsLump.some(function (t) { return t.nama === 'Bonus' && t.nilai === 250_000; }));
+
+assertEq('total bonus otomatis A+B', px.sumTunjVarBonusPrinsipal(
+  { v1: 999_000, bp_acme: 100_000, bp_beta: 200_000 },
+  px.tunjVarColumns
+), 300_000);
+const itemsAuto = px.getTunjVariabelForHitung('K3', 'Maret 2026');
+assertEq('hitung = jumlah prinsipal, bukan kolom Bonus', itemsAuto.reduce(function (s, t) { return s + t.nilai; }, 0), 300_000);
+assert('auto: tidak pakai Bonus gabungan', itemsAuto.every(function (t) { return t.nama !== 'Bonus'; }));
 
 const bank = {
   nik: 'K-BANK', nama: 'Ani', masuk: '2020-01-01', ptkp: 'TK0', tipe_kerja: 'tetap',
@@ -70,6 +79,19 @@ assertEq('nama transfer', rec.transfer[0].nama, 'Ani');
 assertEq('nama tunai', rec.tunai[0].nama, 'Budi');
 assertEq('total transfer = THP Ani', rec.totalTransfer, Math.round(gAni.neto));
 assertEq('total tunai = THP Budi', rec.totalTunai, Math.round(gBudi.neto));
+assert('tanpa THR periode: adaThr false', rec.adaThr === false);
+
+px.periodes[0].thr_aktif = true;
+px.periodes[0].thr_bayar = '2026-03-10';
+const gAniThr = px.hitungGaji(bank, 'Maret 2026', { skipResolve: true });
+const gBudiThr = px.hitungGaji(cash, 'Maret 2026', { skipResolve: true });
+assert('THR Ani full > 0', gAniThr.thrBruto > 0);
+assert('PPh gaji+THR > PPh tanpa THR', gAniThr.pph > gAni.pph);
+const recThr = px.rekapBayarPeriode(px.periodes[0], { 'K-BANK': gAniThr, 'K-CASH': gBudiThr });
+assert('periode THR: adaThr', recThr.adaThr === true);
+assertEq('THR transfer = bruto Ani (full, tanpa potong PPh di THR)', recThr.totalThrTransfer, Math.round(gAniThr.thrBruto));
+assertEq('THR tunai = bruto Budi', recThr.totalThrTunai, Math.round(gBudiThr.thrBruto));
+assertEq('THP transfer tetap neto (PPh THR sudah di gaji)', recThr.totalTransfer, Math.round(gAniThr.neto));
 
 const tpl = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.template.html'), 'utf8');
 assert('kartu rekap di Proses Gaji', tpl.indexOf('id="pg-rekap-bayar"') >= 0);
