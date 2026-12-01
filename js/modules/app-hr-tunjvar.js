@@ -285,9 +285,16 @@ function setTunjVarNilai(nik, vKey, val) {
     return;
   }
   tunjVarBulan[pn][nik][vKey] = n;
+  var lumpCleared =
+    typeof tunjVarKosongkanBonusLumpJikaPrinsipal === 'function'
+      ? tunjVarKosongkanBonusLumpJikaPrinsipal(tunjVarBulan[pn][nik], cols)
+      : [];
   try {
     if (window.sigajiCloudDelta && window.sigajiCloudDelta.markDirtyTunjVar) {
       window.sigajiCloudDelta.markDirtyTunjVar(pn, nik, vKey);
+      (lumpCleared || []).forEach(function (idLump) {
+        window.sigajiCloudDelta.markDirtyTunjVar(pn, nik, idLump);
+      });
     }
   } catch (eTv) {
     if (typeof sigajiCatchWarn === 'function') sigajiCatchWarn('js/modules/app-hr-tunjvar.js', eTv);
@@ -458,6 +465,9 @@ function importTunjVarExcel(inp) {
             var v = typeof sigajiRp === 'function' ? sigajiRp(cell) : Math.round(Number(cell) || 0);
             if (v) tunjVarBulan[pn][nik][cm.id] = Math.max(0, Math.round(v));
           });
+          if (typeof tunjVarKosongkanBonusLumpJikaPrinsipal === 'function') {
+            tunjVarKosongkanBonusLumpJikaPrinsipal(tunjVarBulan[pn][nik], cols);
+          }
           ok++;
         }
         saveAll();

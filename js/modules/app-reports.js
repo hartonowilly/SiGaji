@@ -376,7 +376,11 @@ function exportExcelRekapBayar(){
       }
       var wsR=XLSX.utils.aoa_to_sheet(ringkasan);
       wsR['!cols']=[{wch:28},{wch:12},{wch:18},{wch:16},{wch:18}];
-      xlsxSetNumFmtRange(wsR,2,adaThr?9:7,adaThr?11:9,'#,##0');
+      xlsxSetNumFmtRange(wsR,2,adaThr?8:6,adaThr?10:8,'#,##0');
+      if(adaThr){
+        xlsxSetNumFmtRange(wsR,3,8,10,'#,##0');
+        xlsxSetNumFmtRange(wsR,4,8,10,'#,##0');
+      }
       XLSX.utils.book_append_sheet(wb,wsR,'Ringkasan');
       function sheetOrang(judul,list){
         var hdr=adaThr?['NO','NAMA','NIK','BANK','NO REKENING','THP GAJI','THR','DANA']:['NO','NAMA','NIK','BANK','NO REKENING','THP'];
