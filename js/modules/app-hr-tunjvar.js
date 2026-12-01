@@ -213,7 +213,7 @@ function refreshTunjVarTotals() {
       var inp = document.querySelector(
         'input.tunjvar-inp[data-nik="' + k.nik + '"][data-col-id="' + c.id + '"]'
       );
-      if (inp && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c)) {
+      if (inp && inp instanceof HTMLInputElement && typeof isTunjVarBonusLumpCol === 'function' && isTunjVarBonusLumpCol(c)) {
         var lockedNow = typeof isPeriodeLocked === 'function' && isPeriodeLocked(pn);
         if (skipAdd) {
           if (typeof formatRpInputNum === 'function') inp.value = formatRpInputNum(v);
