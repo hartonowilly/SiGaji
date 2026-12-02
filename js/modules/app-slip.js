@@ -1,4 +1,45 @@
 /* SiGaji — slip, kirim, PDF */
+function sigajiJsPdfCtor(){
+  var ns=typeof window!=='undefined'?window.jspdf:null;
+  if(ns&&typeof ns.jsPDF==='function')return ns.jsPDF;
+  if(typeof window!=='undefined'&&typeof window.jsPDF==='function')return window.jsPDF;
+  return null;
+}
+function sigajiNewJsPdf(opts){
+  var Ctor=sigajiJsPdfCtor();
+  if(!Ctor)throw new Error('Pustaka PDF belum termuat. Muat ulang halaman, lalu kirim slip lagi.');
+  return new Ctor(opts||{format:'a4',unit:'mm'});
+}
+function ensureJsPdf(cb){
+  if(sigajiJsPdfCtor()){cb();return;}
+  if(typeof document==='undefined'){cb();return;}
+  var existing=document.querySelector('script[data-sigaji-jspdf]');
+  if(existing){
+    existing.addEventListener('load',function(){cb();});
+    existing.addEventListener('error',function(){cb();});
+    return;
+  }
+  var s=document.createElement('script');
+  s.src='/js/vendor/jspdf.umd.min.js';
+  s.setAttribute('data-sigaji-jspdf','1');
+  s.onload=function(){cb();};
+  s.onerror=function(){cb();};
+  document.head.appendChild(s);
+}
+function ensureJsPdfPromise(){
+  return new Promise(function(resolve,reject){
+    ensureJsPdf(function(){
+      if(sigajiJsPdfCtor())resolve();
+      else reject(new Error('Pustaka PDF belum termuat. Muat ulang halaman, lalu kirim slip lagi.'));
+    });
+  });
+}
+if(typeof window!=='undefined'){
+  window.sigajiJsPdfCtor=sigajiJsPdfCtor;
+  window.sigajiNewJsPdf=sigajiNewJsPdf;
+  window.ensureJsPdf=ensureJsPdf;
+  window.ensureJsPdfPromise=ensureJsPdfPromise;
+}
 // ── SLIP GAJI ─────────────────────────────────────
 function makeSlip(k,pNama){
   const g=hitungGaji(k,pNama);
@@ -210,7 +251,7 @@ function buildGajiSlipPDF(k,pNama,tglBayar){
     if(pm.alamat)ptAlamat=pm.alamat;
   }
   var rate=rateTerHasil(g,k,p);
-  var doc=new window.jspdf.jsPDF({format:'a4',unit:'mm'});
+  var doc=sigajiNewJsPdf();
   var pw=doc.internal.pageSize.getWidth();
   var ph=doc.internal.pageSize.getHeight();
   var y=18;
@@ -430,7 +471,7 @@ function buildTHRSlipPDF(k,p){
   var g=hitungGaji(k,p.nama);
   var namaHR=p.thr_nama||'Hari Raya';
   var mbStr=Math.floor(thr.mb/12)+'thn '+thr.mb%12+'bln';
-  var doc=new window.jspdf.jsPDF({format:'a4',unit:'mm'});var pw=doc.internal.pageSize.getWidth();var ph=doc.internal.pageSize.getHeight();
+  var doc=sigajiNewJsPdf();var pw=doc.internal.pageSize.getWidth();var ph=doc.internal.pageSize.getHeight();
   doc.setFillColor(91,33,182);doc.rect(0,0,pw,32,'F');doc.setTextColor(255,255,255);
   doc.setFontSize(12);doc.setFont(undefined,'bold');doc.text('SLIP THR',14,11);
   doc.setFontSize(10);doc.text(String(perusahaan.nama||'Perusahaan'),14,18);
@@ -713,7 +754,7 @@ function build1721A1PDF(k,tahun,agg,nomorBukti){
     nitku:pm?pm.nitku:'',
     idTku:pm?pm.idTku22:''
   };
-  var doc=new window.jspdf.jsPDF({format:'a4',unit:'mm'});
+  var doc=sigajiNewJsPdf();
   var pw=doc.internal.pageSize.getWidth();var ph=doc.internal.pageSize.getHeight();
   var m=14;var LM=m;var RM=pw-m;
   var y=m;

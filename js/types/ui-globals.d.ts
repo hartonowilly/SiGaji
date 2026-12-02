@@ -99,3 +99,7 @@ declare function switchTab(...args: any[]): any;
 declare function fillSpPphLamaFields(...args: any[]): any;
 declare function fillSpPphLamaHint(...args: any[]): any;
 declare function simpanSpPphLamaFromPanel(...args: any[]): any;
+declare function sigajiJsPdfCtor(): ((opts?: object) => unknown) | null;
+declare function sigajiNewJsPdf(opts?: object): unknown;
+declare function ensureJsPdf(cb: () => void): void;
+declare function ensureJsPdfPromise(): Promise<void>;

@@ -1288,11 +1288,11 @@
 
   window.sigajiExportNarrativePdf = function () {
     var t = window.__sigajiNarrativePlain || '';
-    if (!t || typeof window.jspdf === 'undefined') {
+    if (!t || (typeof sigajiJsPdfCtor === 'function' ? !sigajiJsPdfCtor() : typeof window.jspdf === 'undefined')) {
       toast('PDF tidak tersedia — muat ulang halaman');
       return;
     }
-    var doc = new window.jspdf.jsPDF({ format: 'a4', unit: 'mm' });
+    var doc = typeof sigajiNewJsPdf === 'function' ? sigajiNewJsPdf() : new window.jspdf.jsPDF({ format: 'a4', unit: 'mm' });
     var nama = (perusahaan && perusahaan.nama) || 'Perusahaan';
     var p = typeof PA === 'function' ? PA() : null;
     var y = 48;

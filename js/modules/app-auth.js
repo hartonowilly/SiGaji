@@ -339,6 +339,7 @@ async function sendCurrentSlipToTelegram(){
     var alasan=slipAlasanTidakKirim(k,p,{thr:type==='thr'&&p&&p.thr_aktif});
     if(alasan){toast(alasan);return;}
 
+    if(typeof ensureJsPdfPromise==='function')await ensureJsPdfPromise();
     var o=null;
     if(type==='thr'&&p.thr_aktif)o=buildTHRSlipPDF(k,p);
     else o=buildGajiSlipPDF(k,p.nama,p.bayar);
@@ -761,6 +762,14 @@ async function sendSlipTelegramBatch(){
     fail = 0,
     skip = 0;
   toast('Mengirim ' + niks.length + ' slip ke Telegram...');
+  if (typeof ensureJsPdfPromise === 'function') {
+    try {
+      await ensureJsPdfPromise();
+    } catch (ePdf) {
+      toast((ePdf && ePdf.message) || 'Pustaka PDF belum termuat');
+      return;
+    }
+  }
   for (var i = 0; i < niks.length; i++) {
     var nik = niks[i];
     var k = karyawan.find(function (x) {
@@ -955,6 +964,7 @@ async function sendCurrentSlipToEmail() {
       toast('Email karyawan kosong atau tidak valid — isi di profil karyawan');
       return;
     }
+    if (typeof ensureJsPdfPromise === 'function') await ensureJsPdfPromise();
     var o = isThr ? buildTHRSlipPDF(k, p) : buildGajiSlipPDF(k, p.nama, p.bayar);
     if (!o || !o.doc) {
       toast('Gagal menyiapkan PDF');
@@ -1065,6 +1075,14 @@ async function sendSlipEmailBatch() {
     fail = 0,
     skip = 0;
   toast('Mengirim ' + niks.length + ' slip ke email...');
+  if (typeof ensureJsPdfPromise === 'function') {
+    try {
+      await ensureJsPdfPromise();
+    } catch (ePdf) {
+      toast((ePdf && ePdf.message) || 'Pustaka PDF belum termuat');
+      return;
+    }
+  }
   for (var i = 0; i < niks.length; i++) {
     var nik = niks[i];
     var k = karyawan.find(function (x) {
