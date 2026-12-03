@@ -1059,9 +1059,27 @@ function tglAturanDariPeriode(p){
  * @param {string} [tanggal]
  * @returns {Record<string, number>}
  */
+/** UMK lokasi karyawan. Kosong = tidak ada lantai iuran. */
+function bpjsUmkLokasi(k,tanggal){
+  if(typeof sigajiCabangUmk!=='function')return 0;
+  var cid=typeof sigajiKarCabangId==='function'?sigajiKarCabangId(k):String((k&&(k.cabangId||k.cabang))||'utama');
+  var y=String(tanggal||'').slice(0,4);
+  var n=sigajiCabangUmk(cid,y||undefined);
+  n=Math.round(Number(n)||0);
+  return n>0?n:0;
+}
 function calcBPJS(k,gapokEff,tunjBPJS,tanggal){
   const basis=gapokEff+tunjBPJS;const bm=k.bpjs_manual||{};
-  const get=key=>{if(!bpjsKompAktif(k,key))return 0;if(bm[key]!==undefined)return sigajiRp(bm[key]);const def=typeof bpjsKomponenDef==='function'?bpjsKomponenDef(key,tanggal):BPJS_DEF[key];const b=def.basis?Math.min(basis,def.basis):basis;return Math.round(b*def.pct/100);};
+  const umkKes=bpjsUmkLokasi(k,tanggal);
+  const get=key=>{
+    if(!bpjsKompAktif(k,key))return 0;
+    if(bm[key]!==undefined)return sigajiRp(bm[key]);
+    const def=typeof bpjsKomponenDef==='function'?bpjsKomponenDef(key,tanggal):BPJS_DEF[key];
+    var b=basis;
+    if((key==='kes-prs'||key==='kes-kar')&&umkKes>b)b=umkKes;
+    if(def.basis)b=Math.min(b,def.basis);
+    return Math.round(b*def.pct/100);
+  };
   return{kes_prs:get('kes-prs'),kes_kar:get('kes-kar'),jht_prs:get('jht-prs'),jht_kar:get('jht-kar'),jp_prs:get('jp-prs'),jp_kar:get('jp-kar'),jkk_prs:get('jkk-prs'),jkm_prs:get('jkm-prs')};
 }
 // ── THR helper ───────────────────────────────────

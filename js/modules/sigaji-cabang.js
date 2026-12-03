@@ -528,7 +528,7 @@
       '<div class="info-box info-blue font-11 tabs-spaced-lg leading-tight">' +
       '<strong>Aturan pajak:</strong> Satu badan hukum = NPWP sama, <strong>NITKU (6 digit) beda per cabang</strong>. ' +
       'e-Bupot &amp; XML Coretax memakai TKU cabang karyawan. NPWP benar-benar beda (PT terpisah) → gunakan <code>tenant_key</code> terpisah, bukan cabang. ' +
-      '<strong>UMK/UMP isi per cabang</strong> — dipakai tombol Mutasi di profil karyawan agar total gapok + tunjangan tetap (THP) tidak berubah.' +
+      '<strong>UMK/UMP isi per cabang</strong> — lantai iuran BPJS Kesehatan, dan patokan tombol Mutasi agar total gapok + tunjangan tetap tidak berubah.' +
       '</div>' +
       '<p class="font-12 text-body" style="margin:0 0 .65rem">Maks <strong>' +
       String(max) +
