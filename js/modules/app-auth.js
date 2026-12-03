@@ -275,12 +275,19 @@ function slipAlasanTidakKirim(k,p,opts){
   return '';
 }
 
-/** Kirim slip PDF (base64) ke Telegram untuk NIK (HRD/Admin). */
-async function telegramSendSlipPdf(nik,filename,caption,pdfBase64){
+/** Kirim slip PDF (base64) ke Telegram untuk NIK (HRD/Admin). meta.markOnly = catat status tanpa kirim ulang. */
+async function telegramSendSlipPdf(nik,filename,caption,pdfBase64,meta){
+  meta=meta||{};
   const t=await getCloudAccessToken();
   if(!t){toast('Belum login awan / sesi tidak ada');return false;}
-  var res=typeof sigajiFetchJson==='function'?await sigajiFetchJson(sigajiFunctionUrl('telegram-send-slip'),{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+t},body:JSON.stringify({nik,filename,caption,pdfBase64})}):null;
+  var slipType=meta.slipType==='thr'?'thr':'gaji';
+  var res=typeof sigajiFetchJson==='function'?await sigajiFetchJson(sigajiFunctionUrl('telegram-send-slip'),{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+t},body:JSON.stringify({nik,filename,caption,pdfBase64,periodNama:meta.periodNama||'',slipType:slipType,markOnly:!!meta.markOnly})}):null;
   if(!res||!res.ok){if(typeof sigajiApiToast==='function')sigajiApiToast(res);else toast((res&&res.error)||'Gagal kirim slip Telegram');return false;}
+  if(res.stamped)return true;
+  if(meta.periodNama){
+    var local=await recordSlipTelegramSentToCloud(nik,meta.periodNama,slipType);
+    if(!local)toast((res.stampError?'Status belum tercatat: '+res.stampError:'Telegram terkirim, status belum tercatat'));
+  }
   return true;
 }
 
@@ -318,7 +325,7 @@ async function trySendThrTelegramAfterGaji(k,p){
     if(!pdfThr)return false;
     await new Promise(function(r){setTimeout(r,450);});
     var capThr='Slip THR '+(p.nama||'')+' — '+(k.nama||k.nik);
-    var okT=await telegramSendSlipPdf(k.nik,oThr.fileName||('SlipTHR_'+k.nik+'.pdf'),capThr,pdfThr);
+    var okT=await telegramSendSlipPdf(k.nik,oThr.fileName||('SlipTHR_'+k.nik+'.pdf'),capThr,pdfThr,{periodNama:p.nama,slipType:'thr'});
     if(okT){
       await recordSlipTelegramSentToCloud(k.nik,p.nama,'thr');
       return true;
@@ -350,9 +357,10 @@ async function sendCurrentSlipToTelegram(){
 
     var caption=(type==='thr'?'Slip THR ':'Slip Gaji ')+(p.nama||'')+' — '+(k.nama||k.nik);
     toast('Mengirim ke Telegram...');
-    var ok=await telegramSendSlipPdf(k.nik,o.fileName||('Slip_'+k.nik+'.pdf'),caption,pdfBase64);
+    var slipTypeKirim=type==='thr'&&p.thr_aktif?'thr':'gaji';
+    var ok=await telegramSendSlipPdf(k.nik,o.fileName||('Slip_'+k.nik+'.pdf'),caption,pdfBase64,{periodNama:p.nama,slipType:slipTypeKirim});
     if(ok){
-      await recordSlipTelegramSentToCloud(k.nik,p.nama,type==='thr'&&p.thr_aktif?'thr':'gaji');
+      await recordSlipTelegramSentToCloud(k.nik,p.nama,slipTypeKirim);
       var alsoThr=false;
       if(type!=='thr'&&p.thr_aktif){
         toast('Mengirim slip THR...');
@@ -397,6 +405,10 @@ function slipSendInvalidateMetaCache(){
   __slipEmailMetaBundle = null;
   __slipSendMetaCacheKey = '';
   __slipSendMetaBundle = null;
+  if(typeof window!=='undefined'){
+    window.__sigajiDashSlipMeta=null;
+    window.__sigajiDashSlipMetaLoading=false;
+  }
 }
 function slipMarkFail(nik, channel, reason) {
   var n = String(nik || '').trim();
@@ -723,10 +735,10 @@ function slipEmailToggleAll(checked){ slipSendToggleAll(checked); }
 
 async function recordSlipTelegramSentToCloud(nik, periodNama, slipTypeUi){
   try{
-    if (!window.sigajiSupabase) return;
+    if (!window.sigajiSupabase) return false;
     var tk = getSlipTenantKey();
     var st = slipTypeUi === 'thr' ? 'thr' : 'gaji';
-    await window.sigajiSupabase.from('sigaji_slip_tg_sent').upsert(
+    var up = await window.sigajiSupabase.from('sigaji_slip_tg_sent').upsert(
       {
         tenant_key: tk,
         nik: String(nik || '').trim(),
@@ -736,8 +748,14 @@ async function recordSlipTelegramSentToCloud(nik, periodNama, slipTypeUi){
       },
       { onConflict: 'tenant_key,nik,period_nama,slip_type' }
     );
+    if (up && up.error) {
+      console.warn('recordSlipTelegramSentToCloud', up.error);
+      return false;
+    }
+    return true;
   }catch(e){
     console.warn('recordSlipTelegramSentToCloud', e);
+    return false;
   }
 }
 
@@ -802,7 +820,7 @@ async function sendSlipTelegramBatch(){
         continue;
       }
       var caption = (isThr ? 'Slip THR ' : 'Slip Gaji ') + (p.nama || '') + ' — ' + (k.nama || k.nik);
-      var sent = await telegramSendSlipPdf(k.nik, o.fileName || 'Slip_' + k.nik + '.pdf', caption, pdfBase64);
+      var sent = await telegramSendSlipPdf(k.nik, o.fileName || 'Slip_' + k.nik + '.pdf', caption, pdfBase64, { periodNama: p.nama, slipType: isThr ? 'thr' : 'gaji' });
       if (sent) {
         ok++;
         slipClearFail(k.nik, 'telegram');
@@ -827,6 +845,36 @@ async function sendSlipTelegramBatch(){
   slipSendInvalidateMetaCache();
   renderSlipSendBatchChecklist(true);
   toast('Selesai: terkirim ' + ok + ', gagal ' + fail + (skip ? ', tidak diproses ' + skip + ' (mis. THR tidak eligible)' : ''));
+}
+
+/** Pesan sudah sampai di Telegram, tapi status SiGaji kosong. Tidak mengirim ulang. */
+async function slipTandaiTelegramTerpilih(){
+  if (!CU || (CU.role !== 'Admin' && CU.role !== 'HRD')) {
+    toast('Hanya Admin/HRD');
+    return;
+  }
+  var niks = [];
+  document.querySelectorAll('.slip-send-cb:checked').forEach(function (cb) {
+    if (cb.dataset.nik) niks.push(cb.dataset.nik);
+  });
+  if (!niks.length) {
+    toast('Centang karyawan yang slip Telegram-nya sudah sampai');
+    return;
+  }
+  if (!confirm('Tandai ' + niks.length + ' karyawan sudah terkirim? Slip tidak dikirim ulang ke Telegram.')) return;
+  var pid = document.getElementById('slip-per') && document.getElementById('slip-per').value;
+  var p = periodesFindById(pid) || PA();
+  var type = (document.getElementById('slip-type') && document.getElementById('slip-type').value) || 'gaji';
+  var slipType = type === 'thr' && p.thr_aktif ? 'thr' : 'gaji';
+  var ok = 0, fail = 0;
+  for (var i = 0; i < niks.length; i++) {
+    var sent = await telegramSendSlipPdf(niks[i], '', '', '', { periodNama: p.nama, slipType: slipType, markOnly: true });
+    if (sent) ok++;
+    else fail++;
+  }
+  slipSendInvalidateMetaCache();
+  renderSlipSendBatchChecklist(true);
+  toast('Status diperbarui: ' + ok + ' tercatat' + (fail ? ', gagal ' + fail : ''));
 }
 
 function slipEmailHasValidAddress(k) {
