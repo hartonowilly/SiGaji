@@ -22,6 +22,7 @@ const suites = [
   'koreksi-absensi.test.mjs',
   'cuti-rincian.test.mjs',
   'mutasi-cabang.test.mjs',
+  'cabang-umk-tahun.test.mjs',
   'siklus-gaji.test.mjs',
   'siklus-bayar-dummy.test.mjs',
   'ebupot-cuti-mingguan.test.mjs',

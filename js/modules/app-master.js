@@ -517,8 +517,8 @@ function renderUmkLokasiHint(){
   if(lbl)lbl.textContent='1 lokasi / seluruh karyawan';
   if(hint){
     hint.textContent=multi
-      ?'Multi-cabang aktif: isi UMK terpisah per cabang di tabel bawah. Angka itu lantai iuran BPJS Kesehatan dan patokan Mutasi. Tombol Set gaji pokok memakai UMK cabang masing-masing karyawan.'
-      :'Paket 1 lokasi: isi satu UMK di sini. Berlaku sebagai lantai iuran BPJS Kesehatan untuk seluruh karyawan. Nama cabang tidak ditampilkan karena multi-cabang belum aktif. Mutasi A↔B (UMP berbeda) membutuhkan lisensi multi-cabang + minimal 2 cabang.';
+      ?'Multi-cabang: tabel mengikuti tahun yang dipilih. Menyimpan tahun baru tidak menimpa tahun lain. Tahun yang kosong memakai UMK tahun terakhir sebelumnya, bukan tahun yang lebih baru. Angka itu lantai iuran BPJS Kesehatan (kecuali centang di atas) dan patokan Mutasi.'
+      :'Paket 1 lokasi: isi UMK per tahun di sini. Tahun yang kosong memakai UMK tahun terakhir sebelumnya. Angka itu lantai iuran BPJS Kesehatan untuk seluruh karyawan, kecuali centang di atas diaktifkan. Mutasi antar lokasi membutuhkan lisensi multi-cabang.';
   }
   if(rowPrs)rowPrs.classList.toggle('u-hidden',!!(multi&&list.length));
   if(rowMulti)rowMulti.classList.toggle('u-hidden',!(multi&&list.length));
@@ -541,7 +541,9 @@ function renderUmkLokasiHint(){
   var thead=document.createElement('thead');
   var hr=document.createElement('tr');
   hr.className='bg-surface-2';
-  ['Cabang','UMK / UMP lokasi (Rp)'].forEach(function(h,i){
+  var tahunDipilih=document.getElementById('umk-year-sel');
+  var tahunUmk=tahunDipilih&&tahunDipilih.value?tahunDipilih.value:String(new Date().getFullYear());
+  ['Cabang','UMK '+tahunUmk+' (Rp)'].forEach(function(h,i){
     var th=document.createElement('th');
     th.textContent=h;
     th.style.padding='6px 10px';
@@ -554,7 +556,7 @@ function renderUmkLokasiHint(){
   var tb=document.createElement('tbody');
   list.forEach(function(c){
     var id=String((c&&c.id)||'');
-    var umk=typeof sigajiCabangUmkRaw==='function'?sigajiCabangUmkRaw(c):Math.round(Number((c&&c.umk)||0)||0);
+    var umk=typeof sigajiCabangUmkRaw==='function'?sigajiCabangUmkRaw(c,tahunUmk):Math.round(Number((c&&c.umk)||0)||0);
     var tr=document.createElement('tr');
     var tdN=document.createElement('td');
     tdN.style.padding='6px 10px';
@@ -580,6 +582,23 @@ function renderUmkLokasiHint(){
   });
   tbl.appendChild(tb);
   wrap.appendChild(tbl);
+  var riw=document.createElement('div');
+  riw.className='font-11 text-muted mt-sm leading-normal';
+  var baris=[];
+  list.forEach(function(c){
+    var nama=(c&&(c.nama||c.id))||'Cabang';
+    if(!c||c.umk==null||c.umk==='')return;
+    if(typeof c.umk==='number'){
+      if(c.umk>0)baris.push(nama+': angka tunggal '+fmt(c.umk)+', dipakai sampai tahun itu diisi sendiri.');
+      return;
+    }
+    if(typeof c.umk==='object'){
+      var keys=Object.keys(c.umk).filter(function(k){return Math.round(Number(c.umk[k])||0)>0;}).sort(function(a,b){return Number(b)-Number(a);});
+      if(keys.length)baris.push(nama+': '+keys.map(function(k){return k+' '+fmt(c.umk[k]);}).join(' · '));
+    }
+  });
+  riw.textContent=baris.length?baris.join(' '):'';
+  if(baris.length)wrap.appendChild(riw);
 }
 function simpanUmkSemuaCabang(){
   if(!canAccessSubTab('master','umk')){toast('Tidak punya akses tab UMK');return;}
@@ -588,12 +607,15 @@ function simpanUmkSemuaCabang(){
     return;
   }
   var n=0;
+  var selTahun=document.getElementById('umk-year-sel');
+  var tahunSimpan=selTahun&&selTahun.value?selTahun.value:String(new Date().getFullYear());
   document.querySelectorAll('.umk-cabang-nilai').forEach(function(inp){
     var id=inp.getAttribute('data-cabang-id');
     var c=typeof sigajiCabangById==='function'?sigajiCabangById(id):null;
     if(!c)return;
     var v=typeof parseRpInput==='function'?parseRpInput(inp.value):Math.round(Number(inp.value)||0);
-    c.umk=v>0?v:0;
+    if(typeof sigajiCabangSetUmk==='function')sigajiCabangSetUmk(c,tahunSimpan,v);
+    else c.umk=v>0?v:0;
     n++;
   });
   if(typeof saveAll==='function')saveAll();
@@ -623,8 +645,18 @@ function renderUmkPanel(){
     var keys=Object.keys(perusahaan.umk).filter(function(k){return perusahaan.umk[k]!=null&&perusahaan.umk[k]!=='';}).sort(function(a,b){return Number(b)-Number(a);});
     wrap.innerHTML=keys.length?'<div class="font-11 fw-700 text-muted mb-sm">Riwayat UMK tersimpan</div><table class="font-12 select-inline" style="min-width:280px; border-collapse:collapse"><thead><tr class="bg-surface-2"><th class="text-left" style="padding:6px 10px; border:1px solid var(--bd)">Tahun</th><th class="text-right" style="padding:6px 10px; border:1px solid var(--bd)">UMK</th></tr></thead><tbody>'+keys.map(function(yr){return'<tr><td style="padding:6px 10px;border:1px solid var(--bd)">'+yr+'</td><td class="text-right fw-700" style="padding:6px 10px; border:1px solid var(--bd)">'+fmt(perusahaan.umk[yr]||0)+'</td></tr>';}).join('')+'</tbody></table>':'<div class="u-muted-12">Belum ada UMK tersimpan. Pilih tahun, Edit, isi nilai, lalu Simpan &amp; Kunci.</div>';
   }
+  var lantai=document.getElementById('umk-bpjs-tanpa-lantai');
+  if(lantai)lantai.checked=!!(perusahaan&&perusahaan.bpjs_kes_tanpa_lantai_umk);
   var root=document.getElementById('m-umk');
   if(root&&typeof sigajiBindRpInputs==='function')sigajiBindRpInputs(root);
+}
+function simpanBpjsKesTanpaLantai(){
+  var el=document.getElementById('umk-bpjs-tanpa-lantai');
+  if(!el)return;
+  if(!perusahaan)perusahaan={};
+  perusahaan.bpjs_kes_tanpa_lantai_umk=!!el.checked;
+  if(typeof saveAll==='function')saveAll();
+  toast(el.checked?'Iuran Kesehatan mengikuti gaji asli, tidak dinaikkan ke UMK':'Iuran Kesehatan di bawah UMK dinaikkan ke UMK');
 }
 function toggleUmkEdit(){
   if(!canAccessSubTab('master','umk')){toast('Tidak punya akses tab UMK');return;}
@@ -655,6 +687,12 @@ function toggleUmkEdit(){
   delete inp.dataset.rpBound;
   try{inp.focus();/** @type {HTMLInputElement} */(inp).select();}catch(e){sigajiCatchWarn("js/modules/app-master.js",e);}
 }
+function umkCabangTahunTercatat(cid,y){
+  var c=typeof sigajiCabangById==='function'?sigajiCabangById(cid):null;
+  if(c&&typeof sigajiCabangUmkRaw==='function')return sigajiCabangUmkRaw(c,y);
+  if(typeof sigajiCabangUmk==='function')return sigajiCabangUmk(cid,y);
+  return 0;
+}
 function karSiklusBukanBulanan(k){
   var s=typeof sigajiNormalizeSiklusGaji==='function'?sigajiNormalizeSiklusGaji(k&&k.siklus_gaji):String((k&&k.siklus_gaji)||'bulanan');
   return s!=='bulanan';
@@ -672,7 +710,7 @@ function applyUmkToAllGapok(){
     (karyawan||[]).forEach(function(k){
       if(!k||!k.nik||karSiklusBukanBulanan(k))return;
       var cid=typeof sigajiKarCabangId==='function'?sigajiKarCabangId(k):'utama';
-      var u=typeof sigajiCabangUmk==='function'?sigajiCabangUmk(cid,y):0;
+      var u=umkCabangTahunTercatat(cid,y);
       if(u<=0)missing++;
     });
     if(missing){toast('Ada karyawan yang cabangnya belum punya UMK. Isi tabel UMK per cabang lalu Simpan.');return;}
@@ -681,7 +719,7 @@ function applyUmkToAllGapok(){
     (karyawan||[]).forEach(function(k){
       if(!k||!k.nik||karSiklusBukanBulanan(k))return;
       var cid=typeof sigajiKarCabangId==='function'?sigajiKarCabangId(k):'utama';
-      var u=typeof sigajiCabangUmk==='function'?sigajiCabangUmk(cid,y):0;
+      var u=umkCabangTahunTercatat(cid,y);
       if(u>0){k.gapok=u;cntM++;}
     });
     var pM=PA();
@@ -693,7 +731,7 @@ function applyUmkToAllGapok(){
         if(!karSnapshot[pM.nama]||!karSnapshot[pM.nama][k.nik])return;
         if(karSiklusBukanBulanan(k))return;
         var cid=typeof sigajiKarCabangId==='function'?sigajiKarCabangId(k):'utama';
-        var u=typeof sigajiCabangUmk==='function'?sigajiCabangUmk(cid,y):0;
+        var u=umkCabangTahunTercatat(cid,y);
         if(u>0){karSnapshot[pM.nama][k.nik].gapok=u;snapM++;}
       });
     }

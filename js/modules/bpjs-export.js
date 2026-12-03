@@ -6,12 +6,32 @@ function bpjsDigits(s) {
   return String(s || '').replace(/\D/g, '');
 }
 
-function bpjsUpahDariHitung(g) {
+function bpjsUpahAngka(g, field) {
+  if (g && g[field] != null && g[field] !== '') {
+    var stamped = Math.round(Number(g[field]));
+    if (isFinite(stamped)) return stamped;
+  }
   var gapok = g && g.gapokBpjs != null ? Number(g.gapokBpjs) : 0;
-  var tunj = g && g.tBPJS != null ? Number(g.tBPJS) : 0;
+  var tunj = 0;
+  if (g && g.tBPJSFull != null) tunj = Number(g.tBPJSFull);
+  else if (g && g.tBPJS != null) tunj = Number(g.tBPJS);
   if (!isFinite(gapok)) gapok = 0;
   if (!isFinite(tunj)) tunj = 0;
   return Math.round(gapok + tunj);
+}
+
+/** Upah SIPP: gaji pokok penuh + tunjangan tetap penuh. Tidak naik ke UMK. */
+function bpjsUpahDariHitung(g) {
+  return bpjsUpahAngka(g, 'bpjsUpahTk');
+}
+
+/** Gaji e-Dabu: dasar yang sama, dinaikkan ke UMK bila lantai Kesehatan aktif. */
+function bpjsUpahKesDariHitung(g) {
+  if (g && g.bpjsUpahKes != null && g.bpjsUpahKes !== '') {
+    var n = Math.round(Number(g.bpjsUpahKes));
+    if (isFinite(n)) return n;
+  }
+  return bpjsUpahDariHitung(g);
 }
 
 function bpjsAdaKomponen(k, keys, aktifFn) {
@@ -46,6 +66,7 @@ function bpjsSusunBaris(list, opts) {
     if (!k || !k.nik) return;
     var g = hitung(k);
     var upah = bpjsUpahDariHitung(g);
+    var gajiKes = bpjsUpahKesDariHitung(g);
     var nama = String(k.nama || '').trim();
     var nik = bpjsDigits(k.ktp);
     if (bpjsAdaKomponen(k, BPJS_TK_KEYS, aktif)) {
@@ -67,7 +88,7 @@ function bpjsSusunBaris(list, opts) {
         kartu: kartu,
         nik: nik,
         nama: nama,
-        gaji: upah,
+        gaji: gajiKes,
       });
       if (!kartu) tanpaKartu.push(nama || k.nik);
     }
@@ -174,7 +195,8 @@ function exportBpjsTkUpah() {
     });
     var petunjuk = [
       ['Unggah di SIPP → Upload Upah.'],
-      ['Upah = gaji pokok yang dipakai BPJS + tunjangan tetap. Bukan nominal iuran, bukan THR, bukan lembur.'],
+      ['Upah = gaji pokok sebulan penuh + tunjangan tetap penuh. Tidak diprorata, tidak dinaikkan ke UMK. Bukan nominal iuran, bukan THR, bukan lembur.'],
+      ['Bulan berhenti: tunjangan tetap tidak diikutkan, sama dengan iuran di slip.'],
       ['SIPP yang menghitung iuran JHT, JP, JKK, dan JKM, termasuk batas JP.'],
       ['Jika portal menolak karena kolom template resmi berbeda, salin kolom KPJ, nama, dan UPAH ke template yang diunduh dari SIPP. Jangan ketik ulang.'],
       ['Kode tenaga kerja dan tanggal lahir, bila diminta template SIPP, diisi dari data SIPP — SiGaji tidak menyimpannya.'],
@@ -213,7 +235,8 @@ function exportBpjsKesUpah() {
     });
     var petunjuk = [
       ['Unggah di e-Dabu → Peserta → Upload Data → jenis mutasi Gaji. Sheet data bernama GAJI.'],
-      ['Gaji = dasar upah BPJS (gaji pokok + tunjangan tetap). e-Dabu yang memotong batas iuran Kesehatan.'],
+      ['Gaji = gaji pokok sebulan penuh + tunjangan tetap penuh. Bila di bawah UMK lokasi, yang ditulis UMK. e-Dabu yang memotong batas Rp12 juta.'],
+      ['Bulan berhenti: tunjangan tetap tidak diikutkan. Centang pengecualian di tab UMK menahan kenaikan ke UMK.'],
       ['Isi Kode Virtual Account di Master → Profil Perusahaan bila masih kosong.'],
       ['Jika e-Dabu menolak karena formulir resmi berubah, salin kolom No JKN-KIS dan Gaji ke formulir yang diunduh dari menu Referensi. Format formulir resmi jangan diubah.'],
     ];

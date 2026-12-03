@@ -1059,8 +1059,14 @@ function tglAturanDariPeriode(p){
  * @param {string} [tanggal]
  * @returns {Record<string, number>}
  */
+/** Lantai UMK Kesehatan aktif, kecuali usaha mikro/kecil atau penangguhan upah minimum. */
+function bpjsKesPakaiLantaiUmk(){
+  if(typeof perusahaan==='undefined'||!perusahaan)return true;
+  return perusahaan.bpjs_kes_tanpa_lantai_umk!==true;
+}
 /** UMK lokasi karyawan. Kosong = tidak ada lantai iuran. */
 function bpjsUmkLokasi(k,tanggal){
+  if(!bpjsKesPakaiLantaiUmk())return 0;
   if(typeof sigajiCabangUmk!=='function')return 0;
   var cid=typeof sigajiKarCabangId==='function'?sigajiKarCabangId(k):String((k&&(k.cabangId||k.cabang))||'utama');
   var y=String(tanggal||'').slice(0,4);
@@ -1068,15 +1074,23 @@ function bpjsUmkLokasi(k,tanggal){
   n=Math.round(Number(n)||0);
   return n>0?n:0;
 }
+/** Dasar upah TK tetap gaji penuh. Kesehatan naik ke UMK bila UMK lebih tinggi. Plafon dipotong terpisah. */
+function bpjsDasarUpah(gapokFull,tunjFull,umkKes){
+  var tk=Math.round((Number(gapokFull)||0)+(Number(tunjFull)||0));
+  if(!isFinite(tk)||tk<0)tk=0;
+  var kes=tk;
+  var u=Math.round(Number(umkKes)||0);
+  if(u>kes)kes=u;
+  return{tk:tk,kes:kes};
+}
 function calcBPJS(k,gapokEff,tunjBPJS,tanggal){
-  const basis=gapokEff+tunjBPJS;const bm=k.bpjs_manual||{};
-  const umkKes=bpjsUmkLokasi(k,tanggal);
+  const dasar=bpjsDasarUpah(gapokEff,tunjBPJS,bpjsUmkLokasi(k,tanggal));
+  const bm=k.bpjs_manual||{};
   const get=key=>{
     if(!bpjsKompAktif(k,key))return 0;
     if(bm[key]!==undefined)return sigajiRp(bm[key]);
     const def=typeof bpjsKomponenDef==='function'?bpjsKomponenDef(key,tanggal):BPJS_DEF[key];
-    var b=basis;
-    if((key==='kes-prs'||key==='kes-kar')&&umkKes>b)b=umkKes;
+    var b=(key==='kes-prs'||key==='kes-kar')?dasar.kes:dasar.tk;
     if(def.basis)b=Math.min(b,def.basis);
     return Math.round(b*def.pct/100);
   };
@@ -2296,6 +2310,7 @@ function hitungGaji(k,pNama,opts){
     ?Math.round(sigajiRp(k.gapok))
     :gapokKontrakSebulan(k,p,siklusGaji);
   const tunjBpjs=isBpjsFullMonth?0:tBPJSFull;
+  const dasarBpjs=bpjsDasarUpah(gapokBpjs,tunjBpjs,bpjsUmkLokasi(k,tglAturan));
   const bpjs=calcBPJS(k,gapokBpjs,tunjBpjs,tglAturan);
   // BPJS Perusahaan (JKK+JKM+Kes) = natura kena pajak per PMK 168/2023
   const bpjsPrsNatKP=bpjs.jkk_prs+bpjs.jkm_prs+bpjs.kes_prs;
@@ -2388,7 +2403,7 @@ function hitungGaji(k,pNama,opts){
   var bukuAturan=typeof aturanPajakUntukTanggal==='function'?aturanPajakUntukTanggal(tglAturan):null;
   var terRate=terRateHarian!=null?terRateHarian:tarifPPhBln(grossPPh,ptkpHit,tglAturan);
   var aturanId=bukuAturan&&bukuAturan.id?bukuAturan.id:'';
-  return{gapokEff,gapokFull:sigajiRp(k.gapok),gapokRate:Math.round(sigajiRp(k.gapok)),siklusGaji,siklusUnits,tBPJS,tGross,tTH,tItems,natKP,natNKP,lb,bpjsPrsNatKP,grossPPhRegular,grossPPh,brutoTH,bpjs,pph,pphTanpaThr,pphAtasThr,potT,potKehadiran,koreksiAbsensi,pphRet,refundPph,refundPphBawa,totalPot,netoRegular,neto,bebanPrs,isPR,pr,thrBruto,thrObj,periodeAdaTHR,reconciliation,isMasaPajakTerakhir,phk:phkCtx,jadwalBayar,gapokBpjs,terRate,aturanId,ptkpStatus:ptkpHit};
+  return{gapokEff,gapokFull:sigajiRp(k.gapok),gapokRate:Math.round(sigajiRp(k.gapok)),siklusGaji,siklusUnits,tBPJS,tBPJSFull,tGross,tTH,tItems,natKP,natNKP,lb,bpjsPrsNatKP,grossPPhRegular,grossPPh,brutoTH,bpjs,pph,pphTanpaThr,pphAtasThr,potT,potKehadiran,koreksiAbsensi,pphRet,refundPph,refundPphBawa,totalPot,netoRegular,neto,bebanPrs,isPR,pr,thrBruto,thrObj,periodeAdaTHR,reconciliation,isMasaPajakTerakhir,phk:phkCtx,jadwalBayar,gapokBpjs,bpjsUpahTk:dasarBpjs.tk,bpjsUpahKes:dasarBpjs.kes,terRate,aturanId,ptkpStatus:ptkpHit};
 }
 function hitungPotonganKehadiran(nik,periode,hkPeriode,gapokEff,idx){
   const ap=perusahaan.aturan_potongan||{};const gajiHarian=hkPeriode>0?Math.round(gapokEff/hkPeriode):0;
