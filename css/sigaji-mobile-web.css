@@ -554,8 +554,19 @@ html.sigaji-mobile-nav .spt {
   font-size: 12px;
 }
 
-/* ── Modal: hampir full screen, aman notch ── */
+/* ── Modal: hampir full screen, aman notch ──
+   backdrop-filter di .mbd.show bikin iOS tidak menggambar kotak sampai ketukan berikutnya. */
+html.sigaji-standalone .mbd.show,
+html.sigaji-standalone .po.show {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
 @media (max-width: 900px) {
+  .mbd.show,
+  .po.show {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   .mbd {
     align-items: flex-end;
     justify-content: center;
