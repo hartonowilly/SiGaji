@@ -517,8 +517,8 @@ function renderUmkLokasiHint(){
   if(lbl)lbl.textContent='1 lokasi / seluruh karyawan';
   if(hint){
     hint.textContent=multi
-      ?'Multi-cabang aktif: isi UMK terpisah per cabang di tabel bawah (dipakai Mutasi). Tombol Set gaji pokok memakai UMK cabang masing-masing karyawan.'
-      :'Paket 1 lokasi: isi satu UMK di sini. Berlaku untuk seluruh karyawan di lokasi perusahaan. Nama cabang tidak ditampilkan karena multi-cabang belum aktif. Mutasi A↔B (UMP berbeda) membutuhkan lisensi multi-cabang + minimal 2 cabang.';
+      ?'Multi-cabang aktif: isi UMK terpisah per cabang di tabel bawah. Angka itu lantai iuran BPJS Kesehatan dan patokan Mutasi. Tombol Set gaji pokok memakai UMK cabang masing-masing karyawan.'
+      :'Paket 1 lokasi: isi satu UMK di sini. Berlaku sebagai lantai iuran BPJS Kesehatan untuk seluruh karyawan. Nama cabang tidak ditampilkan karena multi-cabang belum aktif. Mutasi A↔B (UMP berbeda) membutuhkan lisensi multi-cabang + minimal 2 cabang.';
   }
   if(rowPrs)rowPrs.classList.toggle('u-hidden',!!(multi&&list.length));
   if(rowMulti)rowMulti.classList.toggle('u-hidden',!(multi&&list.length));

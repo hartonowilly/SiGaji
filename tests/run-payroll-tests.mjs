@@ -58,6 +58,7 @@ const suites = [
   'server-tenant-data.test.mjs',
   'cors-origin.test.mjs',
   'bpjs-upah.test.mjs',
+  'bpjs-kes-umk.test.mjs',
   'aturan-pajak-kunci.test.mjs',
   'prorata-masuk.test.mjs',
   'tunjvar-grid.test.mjs',
