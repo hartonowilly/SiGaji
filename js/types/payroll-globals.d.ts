@@ -16,6 +16,8 @@ declare var perusahaan: {
   web?: string;
   /** Kode virtual account e-Dabu (file gaji BPJS Kesehatan). */
   bpjs_kes_va?: string;
+  /** Usaha mikro/kecil atau penangguhan UMK: iuran Kesehatan tidak dinaikkan ke UMK. */
+  bpjs_kes_tanpa_lantai_umk?: boolean;
   /** Stempel unduh file BPJS per nama periode: { [nama]: { tk?: string, kes?: string } }. */
   bpjs_file_periode?: Record<string, { tk?: string; kes?: string }>;
   /** Kelompok risiko JKK: sangat_rendah (default 0,24%) … sangat_tinggi. */
@@ -450,7 +452,8 @@ interface Cabang {
   npwp?: string;
   nitku?: string;
   alamat?: string;
-  umk?: Rupiah;
+  /** Angka tunggal lama, atau peta tahun ke rupiah. */
+  umk?: Rupiah | Record<string, Rupiah>;
   aktif?: boolean;
 }
 declare var users: SigajiUser[];
@@ -559,6 +562,12 @@ interface HitungGajiResult {
   bpjs: Record<string, number>;
   /** Tunjangan yang ikut basis BPJS / gross PPh / take home. */
   tBPJS: number;
+  /** Tunjangan tetap sebulan penuh, sebelum prorata. */
+  tBPJSFull?: number;
+  /** Upah yang ditulis ke file SIPP. */
+  bpjsUpahTk?: number;
+  /** Upah yang ditulis ke file e-Dabu. */
+  bpjsUpahKes?: number;
   tGross: number;
   tTH: number;
   tItems: Array<Record<string, unknown> & { eff: number; inTH: boolean }>;

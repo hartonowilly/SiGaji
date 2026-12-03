@@ -27,6 +27,7 @@ declare function sigajiCabangColTd(...args: any[]): any;
 declare function sigajiCabangPemotongMeta(...args: any[]): any;
 declare function sigajiCabangUmk(...args: any[]): any;
 declare function sigajiCabangUmkRaw(...args: any[]): any;
+declare function sigajiCabangSetUmk(...args: any[]): any;
 declare function sigajiCanAddActiveEmployees(...args: any[]): any;
 declare function sigajiCanAssignCabang(...args: any[]): any;
 declare function sigajiCanManageCabang(...args: any[]): any;
