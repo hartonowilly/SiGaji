@@ -21,6 +21,7 @@ const tpl = fs.readFileSync(path.join(ROOT, 'index.template.html'), 'utf8');
 const eb = fs.readFileSync(path.join(ROOT, 'js/modules/ebupot-export.js'), 'utf8');
 
 assert('pwa-history popstate + pushState', /addEventListener\('popstate'/.test(hist) && /history\.pushState/.test(hist) && /sigajiHistCloseTopLayer/.test(hist));
+assert('PWA terpasang menunda pushState', /display-mode: standalone/.test(hist) && /setTimeout\(run, 120\)/.test(hist));
 assert('showPg menambah riwayat', /sigajiHistPush\(\{sigaji:'pg'/.test(shell));
 assert('openModal/closeModal riwayat', /sigajiHistPush\(\{sigaji:'modal'/.test(shell) && /history\.back\(\)/.test(shell));
 assert('panel profil/gaji push', /sigaji:'panel',kind:'kar'/.test(komponen) && /sigaji:'panel',kind:'payroll'/.test(komponen));

@@ -24,13 +24,47 @@
     return pop;
   };
 
+  var pushGen = 0;
+
+  function installedApp() {
+    try {
+      return (w.matchMedia && w.matchMedia('(display-mode: standalone)').matches)
+        || w.navigator.standalone === true;
+    } catch (eStand) {
+      return false;
+    }
+  }
+
+  /** Jangan catat riwayat kalau lapisan sudah ditutup sebelum push tertunda. */
+  function layerStillOpen(state) {
+    if (!state || !document.getElementById) return true;
+    if (state.sigaji === 'modal' && state.id) {
+      var el = document.getElementById(state.id);
+      return !!(el && el.classList && el.classList.contains('show'));
+    }
+    if (state.sigaji === 'panel') {
+      var ov = document.getElementById('panel-overlay');
+      return !!(ov && ov.classList && ov.classList.contains('show'));
+    }
+    return true;
+  }
+
+  function writePush(state) {
+    var pg = (state && state.pg) || currentPg();
+    var st = Object.assign({ sigaji: 1, pg: pg }, state || {});
+    w.history.pushState(st, '', baseUrl() + hashFor(pg));
+  }
+
   w.sigajiHistPush = function (state) {
     if (pop || !enabled()) return;
-    try {
-      var pg = (state && state.pg) || currentPg();
-      var st = Object.assign({ sigaji: 1, pg: pg }, state || {});
-      w.history.pushState(st, '', baseUrl() + hashFor(pg));
-    } catch (e) { /* ignore */ }
+    var seq = ++pushGen;
+    var run = function () {
+      if (pop || seq !== pushGen || !enabled() || !layerStillOpen(state)) return;
+      try { writePush(state); } catch (e) { /* ignore */ }
+    };
+    /* iOS/Android PWA: pushState di ketukan yang sama menahan gambar sampai sentuhan berikutnya. */
+    if (installedApp()) w.setTimeout(run, 120);
+    else run();
   };
 
   w.sigajiHistReplacePg = function (pg) {

@@ -59,6 +59,7 @@ assert('GPS admin sekali per sesi', /sigaji_gps_hint_admin/.test(fs.readFileSync
 assert('GPS teks bukan hanya iPhone', !/iPhone\/iOS/.test(fs.readFileSync(path.join(ROOT, 'js/modules/app-mobile.js'), 'utf8')) && !/iOS sering/.test(fs.readFileSync(path.join(ROOT, 'mobile/app.js'), 'utf8')));
 assert('latar html biru tua', /html,body\{background:#0c1929/.test(tpl));
 assert('sw.js tidak di-cache lama', /\/sw\.js/.test(headers) && /no-store/.test(headers));
+assert('PWA tanpa blur modal', /sigaji-standalone/.test(pwa) && /html\.sigaji-standalone \.mbd\.show/.test(cssMob) && /backdrop-filter:\s*none/.test(cssMob));
 
 ['sigaji-180.png', 'sigaji-192.png', 'sigaji-512.png', 'sigaji-maskable-192.png', 'sigaji-maskable-512.png'].forEach(function (name) {
   const p = path.join(ROOT, 'icons', 'pwa', name);
