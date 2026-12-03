@@ -588,8 +588,8 @@
       var tgOk = tgBelum === 0 && tgUnlinked === 0;
       var tgTxt = tgOk
         ? 'Slip Telegram: semua terkirim (' + tgSent + ')'
-        : 'Slip Telegram belum kirim: ' +
-          (tgBelum ? tgBelum + ' gagal/belum' : '') +
+        : 'Slip Telegram belum tercatat: ' +
+          (tgBelum ? tgBelum + ' tertaut' : '') +
           (tgBelum && tgUnlinked ? ', ' : '') +
           (tgUnlinked ? tgUnlinked + ' belum taut' : '');
       out.push({
