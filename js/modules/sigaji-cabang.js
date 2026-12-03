@@ -133,7 +133,7 @@
   }
 
   function sigajiUmkPerusahaan(year) {
-    if (typeof perusahaan === 'undefined' || !perusahaan || perusahaan.umk == null || perusahaan.umk === '') return 0;
+    if (typeof perusahaan === 'undefined' || !perusahaan || perusahaan.umk == null) return 0;
     if (typeof perusahaan.umk === 'number') return Math.round(perusahaan.umk) || 0;
     if (typeof perusahaan.umk === 'object') return sigajiUmkPetaAngka(perusahaan.umk, year);
     return 0;
