@@ -169,4 +169,19 @@ assert('tutup bulan: resign', tutup.some(function (x) { return x.id === 'tutup-r
 assert('tutup bulan: BPJS belum file', tutup.some(function (x) { return x.id === 'tutup-bpjs' && !x.ok; }));
 assert('tutup bulan satu layar', tutup.length >= 5);
 
+const tutupTg = s.sigajiCollectTutupBulan({
+  p: { nama: 'Oktober 2026', start: '2026-10-01', end: '2026-10-31', bayar: '2026-10-31' },
+  list: [
+    { nik: '1', nama: 'Ani' },
+    { nik: '2', nama: 'Budi' },
+  ],
+  perusahaan: {},
+  slipMeta: {
+    tg: { linked: new Set(['1', '2']), sentMap: { '1': { gaji: '2026-10-25T00:00:00Z' } } },
+    email: { sentMap: {} },
+  },
+});
+const barisTg = tutupTg.filter(function (x) { return x.id === 'tutup-slip-tg'; })[0];
+assert('satu terkirim, satu tertaut belum tercatat', barisTg && !barisTg.ok && /1 tertaut/.test(barisTg.text) && !/gagal/.test(barisTg.text));
+
 console.log('dash-brief.test.mjs: all passed');

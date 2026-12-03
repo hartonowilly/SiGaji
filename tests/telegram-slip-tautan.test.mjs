@@ -30,6 +30,11 @@ assert(
 );
 assert('alasan kirim cek periode', /karyawanInPeriode\(k,p\)/.test(auth) && /sigajiAmbilHasilBeku/.test(auth));
 assert('kirim ulang satu orang ada', /function slipKirimUlangSatu/.test(auth) && /Siapa belum dapat slip/.test(auth));
+const sendApi = fs.readFileSync(path.join(root, 'functions/api/telegram-send-slip.js'), 'utf8');
+assert('API mencatat status setelah Telegram menerima', /stampSlipTgSent\(sb, tenant, nik, periodNama, slipType\)/.test(sendApi));
+assert('API bisa tandai tanpa kirim ulang', /markOnly/.test(sendApi) && /marked: true/.test(sendApi));
+assert('klien mengirim periode ke API', /periodNama:meta\.periodNama/.test(auth));
+assert('tombol tandai sudah terkirim', /function slipTandaiTelegramTerpilih/.test(auth));
 assert('API pindah tautan ada', /fromNik/.test(move) && /toNik/.test(move));
 assert('API cek cabang NIK tujuan', /assertNikInScope\(sb, tenant, caller\.me, toNik\)/.test(move));
 assert(
