@@ -68,5 +68,26 @@ assertEq('semua komponen mati: TK kosong', off.tk.length, 0);
 assertEq('semua komponen mati: Kes kosong', off.kes.length, 0);
 
 assertEq('upah tanpa objek = 0', ctx.bpjsUpahDariHitung(null), 0);
+assertEq('e-Dabu ikut upah bila belum dipisah', penuh.kes[0].gaji, 5400000);
+
+const lantai = ctx.bpjsSusunBaris([list[0]], {
+  aktif: aktifPenuh,
+  hitung: function () {
+    return { gapokBpjs: 4000000, tBPJS: 0, bpjsUpahTk: 4000000, bpjsUpahKes: 5400000 };
+  },
+  masa: masa,
+});
+assertEq('SIPP tetap gaji asli', lantai.tk[0].upah, 4000000);
+assertEq('e-Dabu naik ke UMK', lantai.kes[0].gaji, 5400000);
+
+const pror = ctx.bpjsSusunBaris([list[0]], {
+  aktif: aktifPenuh,
+  hitung: function () {
+    return { gapokBpjs: 6000000, tBPJS: 1000000, tBPJSFull: 2000000 };
+  },
+  masa: masa,
+});
+assertEq('file prorata memakai tunjangan penuh', pror.tk[0].upah, 8000000);
+assertEq('e-Dabu prorata ikut tunjangan penuh', pror.kes[0].gaji, 8000000);
 
 console.log('File upah BPJS: semua tes lulus.');

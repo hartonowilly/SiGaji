@@ -89,30 +89,93 @@
     );
   };
 
-  function sigajiCabangUmkRaw(c) {
-    if (!c) return 0;
+  function sigajiUmkTahun(year) {
+    var y = parseInt(year, 10);
+    if (!y || y < 2000 || y > 2099) y = new Date().getFullYear();
+    return y;
+  }
+
+  /** Angka tahun yang diminta, atau tahun terakhir yang sudah lewat. Tahun yang lebih baru tidak ikut. */
+  function sigajiUmkPetaAngka(map, year) {
+    if (!map || typeof map !== 'object') return 0;
+    var y = sigajiUmkTahun(year);
+    var exact = Math.round(Number(map[y] != null ? map[y] : map[String(y)]) || 0);
+    if (exact > 0) return exact;
+    var bestY = 0;
+    var best = 0;
+    Object.keys(map).forEach(function (k) {
+      var ky = parseInt(k, 10);
+      var v = Math.round(Number(map[k]) || 0);
+      if (ky >= 2000 && ky <= y && v > 0 && ky >= bestY) {
+        bestY = ky;
+        best = v;
+      }
+    });
+    return best;
+  }
+
+  /** Nilai yang tersimpan untuk tahun itu. Angka tunggal lama tampil di setiap tahun. Tidak mengambil tahun lain. */
+  function sigajiCabangUmkRaw(c, year) {
+    if (!c || c.umk == null || c.umk === '') return 0;
     if (typeof c.umk === 'number') return Math.round(c.umk) || 0;
-    if (c.umk && typeof c.umk === 'object') {
-      var y = String(new Date().getFullYear());
-      var n = Math.round(Number(c.umk[y]) || 0);
-      if (n > 0) return n;
+    if (typeof c.umk === 'object') {
+      var y = sigajiUmkTahun(year);
+      return Math.round(Number(c.umk[y] != null ? c.umk[y] : c.umk[String(y)]) || 0);
     }
     return 0;
   }
 
-  /** UMK/UMP lokasi: nilai cabang, fallback UMK perusahaan tahun berjalan. */
+  function sigajiUmkCabangHitung(c, year) {
+    if (!c || c.umk == null || c.umk === '') return 0;
+    if (typeof c.umk === 'number') return Math.round(c.umk) || 0;
+    if (typeof c.umk === 'object') return sigajiUmkPetaAngka(c.umk, year);
+    return 0;
+  }
+
+  function sigajiUmkPerusahaan(year) {
+    if (typeof perusahaan === 'undefined' || !perusahaan || perusahaan.umk == null || perusahaan.umk === '') return 0;
+    if (typeof perusahaan.umk === 'number') return Math.round(perusahaan.umk) || 0;
+    if (typeof perusahaan.umk === 'object') return sigajiUmkPetaAngka(perusahaan.umk, year);
+    return 0;
+  }
+
+  /**
+   * Simpan UMK satu tahun. Angka tunggal lama, saat pertama kali diubah,
+   * disalin ke delapan tahun terakhir supaya masa lalu tidak kehilangan lantai
+   * sebelum tahun itu diisi sendiri.
+   */
+  function sigajiCabangSetUmk(c, year, nilai) {
+    if (!c) return;
+    var y = sigajiUmkTahun(year);
+    var n = Math.round(Number(nilai) || 0);
+    if (n < 0) n = 0;
+    if (typeof c.umk !== 'object' || c.umk === null) {
+      var legacy = Math.round(Number(c.umk) || 0);
+      if (n === legacy) return;
+      var map = {};
+      if (legacy > 0) {
+        var now = new Date().getFullYear();
+        var i;
+        for (i = now - 8; i <= now; i++) map[String(i)] = legacy;
+      }
+      if (n > 0) map[String(y)] = n;
+      else delete map[String(y)];
+      c.umk = map;
+      return;
+    }
+    if (n > 0) c.umk[String(y)] = n;
+    else delete c.umk[String(y)];
+  }
+
+  /** UMK/UMP lokasi untuk tahun periode. Cabang menang. Kosong: UMK perusahaan tahun itu atau tahun sebelumnya. */
   window.sigajiCabangUmk = function (cabangId, year) {
     var c = sigajiCabangById(cabangId);
-    var own = sigajiCabangUmkRaw(c);
+    var own = sigajiUmkCabangHitung(c, year);
     if (own > 0) return own;
-    var y = String(year || new Date().getFullYear());
-    if (typeof perusahaan !== 'undefined' && perusahaan && perusahaan.umk) {
-      var g = perusahaan.umk[y];
-      if (g != null && g !== '') return Math.round(Number(g) || 0);
-    }
-    return 0;
+    return sigajiUmkPerusahaan(year);
   };
   window.sigajiCabangUmkRaw = sigajiCabangUmkRaw;
+  window.sigajiCabangSetUmk = sigajiCabangSetUmk;
 
   window.sigajiKarCabangId = function (k) {
     if (!k) return 'utama';
@@ -442,11 +505,11 @@
       '"' +
       dis +
       '></div>' +
-      '<div class="fg"><label>UMK / UMP lokasi (Rp)</label><input class="cabang-inp-umk inp-rp" data-idx="' +
+      '<div class="fg"><label>UMK / UMP tahun berjalan (Rp)</label><input class="cabang-inp-umk inp-rp" data-idx="' +
       i +
       '" value="' +
       escapeHtml(String(sigajiCabangUmkRaw(c) || '')) +
-      '" placeholder="Wajib untuk mutasi THP tetap"' +
+      '" placeholder="Tahun lain di tab UMK"' +
       dis +
       '></div>' +
       '<div class="fg"><label>Nama pemotong (di bukti potong)</label><input class="cabang-inp-namapem" data-idx="' +
@@ -528,7 +591,7 @@
       '<div class="info-box info-blue font-11 tabs-spaced-lg leading-tight">' +
       '<strong>Aturan pajak:</strong> Satu badan hukum = NPWP sama, <strong>NITKU (6 digit) beda per cabang</strong>. ' +
       'e-Bupot &amp; XML Coretax memakai TKU cabang karyawan. NPWP benar-benar beda (PT terpisah) → gunakan <code>tenant_key</code> terpisah, bukan cabang. ' +
-      '<strong>UMK/UMP isi per cabang</strong> — lantai iuran BPJS Kesehatan, dan patokan tombol Mutasi agar total gapok + tunjangan tetap tidak berubah.' +
+      '<strong>UMK/UMP isi per cabang, per tahun.</strong> Kartu ini mengisi tahun berjalan. Tahun lain diubah di tab UMK. Angka itu lantai iuran BPJS Kesehatan, dan patokan tombol Mutasi agar total gapok + tunjangan tetap tidak berubah.' +
       '</div>' +
       '<p class="font-12 text-body" style="margin:0 0 .65rem">Maks <strong>' +
       String(max) +
@@ -564,7 +627,7 @@
         typeof parseRpInput === 'function'
           ? parseRpInput(inp.value)
           : Math.round(Number(String(inp.value || '').replace(/\D/g, '')) || 0);
-      list[i].umk = n > 0 ? n : 0;
+      sigajiCabangSetUmk(list[i], new Date().getFullYear(), n);
     });
     document.querySelectorAll('.cabang-inp-namapem').forEach(function (inp) {
       var i = parseInt(inp.getAttribute('data-idx'), 10);
@@ -1058,7 +1121,7 @@
     var saveUmk = document.getElementById('mutasi-save-umk');
     if (saveUmk && saveUmk.checked) {
       var cab = sigajiCabangById(ke);
-      if (cab) cab.umk = umk;
+      if (cab) sigajiCabangSetUmk(cab, String(tgl || '').slice(0, 4), umk);
     }
     var oldCab = dari;
     k.cabangId = ke;
