@@ -99,6 +99,7 @@ declare function switchPayrollSpTab(...args: any[]): any;
 declare function switchTab(...args: any[]): any;
 declare function fillSpPphLamaFields(...args: any[]): any;
 declare function fillSpPphLamaHint(...args: any[]): any;
+declare function onSpPphLamaMode(...args: any[]): any;
 declare function simpanSpPphLamaFromPanel(...args: any[]): any;
 declare function sigajiJsPdfCtor(): ((opts?: object) => unknown) | null;
 declare function sigajiNewJsPdf(opts?: object): unknown;

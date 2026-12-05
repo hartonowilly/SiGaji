@@ -3,6 +3,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import vm from 'vm';
 import { fileURLToPath } from 'url';
 import { loadPayrollCore } from './lib/payroll-harness.mjs';
 
@@ -131,5 +132,97 @@ const hintSrc = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta
 assert('petunjuk overlap bulan masuk', hintSrc.indexOf('juga dibayar di sini, keduanya tetap dihitung') >= 0);
 assert('petunjuk sumber payroll manual', hintSrc.indexOf('Payroll manual perusahaan ini') >= 0);
 assert('Migrasi menandai sumber kosong', hintSrc.indexOf('sumber belum dipilih') >= 0);
+
+const tplPph = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.template.html'), 'utf8');
+assert('pertanyaan A1 di profil', tplPph.indexOf('Ada bukti potong A1 dari perusahaan lama') >= 0);
+assert('pilihan nanti saja', tplPph.indexOf('Nanti saja, bukti potong belum sampai') >= 0);
+assert('pilihan belum kerja di perusahaan lain', tplPph.indexOf('Belum kerja di perusahaan lain tahun ini') >= 0);
+
+{
+  function cls() {
+    const set = new Set();
+    return {
+      add(c) { set.add(c); },
+      remove(c) { set.delete(c); },
+      contains(c) { return set.has(c); },
+      toggle(c, on) {
+        if (on) set.add(c);
+        else set.delete(c);
+      },
+    };
+  }
+  function el(value) {
+    return { value: value || '', checked: false, dataset: {}, textContent: '', classList: cls(), querySelectorAll: () => [] };
+  }
+  const ids = {
+    'sp-pph-lama-wrap': el(),
+    'sp-pph-lama-tanya': el(),
+    'sp-pph-lama-grid': el(),
+    'sp-pph-lama-manual-note': el(),
+    'sp-pph-lama-lead': el(),
+    'sp-pph-lama-thn': el(),
+    'sp-pph-lama-sd': el(),
+    'sp-pph-lama-sumber': el('pt_lama'),
+    'sp-pph-lama-bruto': el(),
+    'sp-pph-lama-pph': el(),
+    'sp-pph-lama-iuran': el(),
+    'sp-pph-lama-kosong': el(),
+    'sp-pph-lama-hint': el(),
+    'sp-masuk-f': el('2026-03-10'),
+    'sp-tipe-kerja-f': el('tetap'),
+  };
+  ids['sp-pph-lama-wrap'].classList.add('u-hidden');
+  ids['sp-pph-lama-grid'].classList.add('u-hidden');
+  const radios = ['tidak', 'a1', 'nanti'].map((v) => Object.assign(el(), { value: v }));
+  const pxForm = loadPayrollCore();
+  pxForm.document = {
+    getElementById: (id) => ids[id] || null,
+    querySelector: (sel) => (String(sel).indexOf(':checked') >= 0 ? radios.find((r) => r.checked) || null : null),
+    querySelectorAll: (sel) => (String(sel).indexOf('sp-pph-lama-mode') >= 0 ? radios : []),
+  };
+  vm.runInContext(
+    fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js/modules/app-migrasi-pph.js'), 'utf8'),
+    pxForm
+  );
+  const kar = { nik: 'K-MAR', masuk: '2026-03-10', tipe_kerja: 'tetap' };
+  pxForm.fillSpPphLamaFields(kar);
+  assert('masuk Maret: pertanyaan tampil', !ids['sp-pph-lama-wrap'].classList.contains('u-hidden'));
+  assert('masuk Maret tanpa angka: nanti', radios.find((r) => r.value === 'nanti').checked);
+  assert('angka A1 masih tertutup', ids['sp-pph-lama-grid'].classList.contains('u-hidden'));
+  radios.forEach((r) => { r.checked = r.value === 'a1'; });
+  pxForm.onSpPphLamaMode();
+  assert('pilih A1 membuka angka', !ids['sp-pph-lama-grid'].classList.contains('u-hidden'));
+  assertEq('s/d bulan = bulan sebelum masuk', ids['sp-pph-lama-sd'].value, '2');
+  ids['sp-pph-lama-bruto'].value = '16000000';
+  ids['sp-pph-lama-pph'].value = '400000';
+  pxForm.simpanSpPphLamaFromPanel(kar);
+  assertEq('simpan A1 sumber pt lama', kar.pph_ytd_awal['2026'].sumber, 'pt_lama');
+  assertEq('simpan A1 bruto', kar.pph_ytd_awal['2026'].bruto, 16000000);
+  assertEq('simpan A1 s/d Februari', kar.pph_ytd_awal['2026'].sd_bulan, 2);
+  radios.forEach((r) => { r.checked = r.value === 'tidak'; });
+  pxForm.onSpPphLamaMode();
+  pxForm.simpanSpPphLamaFromPanel(kar);
+  assert('belum kerja di PT lain', kar.pph_ytd_awal['2026'].tidak_ada === true);
+  ids['sp-masuk-f'].value = '2026-01-05';
+  ids['sp-tipe-kerja-f'].value = 'tetap';
+  pxForm.setPphYtdAwal(kar, 2026, 1000, 100, 1, 0, false, 'pt_lama');
+  pxForm.fillSpPphLamaFields(kar);
+  assert('masuk Januari: pertanyaan disembunyikan', ids['sp-pph-lama-wrap'].classList.contains('u-hidden'));
+  pxForm.simpanSpPphLamaFromPanel(kar);
+  assert('masuk Januari menghapus saldo pindahan', !kar.pph_ytd_awal || !kar.pph_ytd_awal['2026']);
+  ids['sp-masuk-f'].value = '2026-03-10';
+  ids['sp-tipe-kerja-f'].value = 'tidak_tetap';
+  pxForm.fillSpPphLamaFields({ nik: 'NT', masuk: '2026-03-10', tipe_kerja: 'tidak_tetap' });
+  assert('tidak tetap: pertanyaan disembunyikan', ids['sp-pph-lama-wrap'].classList.contains('u-hidden'));
+  const man = { nik: 'K-MAN', masuk: '2026-02-01', tipe_kerja: 'tetap' };
+  pxForm.setPphYtdAwal(man, 2026, 8000000, 200000, 4, 0, false, 'manual');
+  ids['sp-masuk-f'].value = '2026-02-01';
+  ids['sp-tipe-kerja-f'].value = 'tetap';
+  pxForm.fillSpPphLamaFields(man);
+  assert('payroll manual: angka tetap terlihat', !ids['sp-pph-lama-grid'].classList.contains('u-hidden'));
+  assert('payroll manual: pertanyaan karyawan baru disembunyikan', ids['sp-pph-lama-tanya'].classList.contains('u-hidden'));
+  pxForm.simpanSpPphLamaFromPanel(man);
+  assertEq('payroll manual tidak berubah jadi A1', man.pph_ytd_awal['2026'].sumber, 'manual');
+}
 
 console.log('pph-pt-lama.test.mjs: all passed');

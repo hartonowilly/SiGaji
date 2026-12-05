@@ -289,6 +289,81 @@ function spPphLamaTahunDariMasuk(){
   if(y>=2000)return y;
   return new Date().getFullYear();
 }
+function spPphLamaAngka(){
+  var baca=typeof parseRpInput==='function'?parseRpInput:function(v){return Math.round(Number(String(v||'').replace(/\./g,''))||0);};
+  return{
+    b:baca((document.getElementById('sp-pph-lama-bruto')||{}).value),
+    p:baca((document.getElementById('sp-pph-lama-pph')||{}).value),
+    iuran:baca((document.getElementById('sp-pph-lama-iuran')||{}).value)
+  };
+}
+function spPphLamaModeValue(){
+  var n=document.querySelector('input[name="sp-pph-lama-mode"]:checked');
+  return n?n.value:'';
+}
+function spPphLamaSetMode(mode){
+  var nodes=document.querySelectorAll('input[name="sp-pph-lama-mode"]');
+  for(var i=0;i<nodes.length;i++)nodes[i].checked=nodes[i].value===mode;
+}
+function spPphLamaKonteks(){
+  var masuk=String((document.getElementById('sp-masuk-f')||{}).value||'').slice(0,10);
+  var thn=spPphLamaTahunDariMasuk();
+  var thnEl=document.getElementById('sp-pph-lama-thn');
+  if(thnEl)thnEl.value=String(thn);
+  var mm=parseInt(masuk.slice(5,7),10)||0;
+  var my=parseInt(masuk.slice(0,4),10)||0;
+  var tipeEl=document.getElementById('sp-tipe-kerja-f');
+  var tetap=!(tipeEl&&tipeEl.value==='tidak_tetap');
+  return{masuk:masuk,thn:thn,mm:mm,my:my,tetap:tetap,tanya:tetap&&my===thn&&mm>=2&&mm<=12};
+}
+function spPphLamaSetSdOtomatis(paksa){
+  var sdEl=document.getElementById('sp-pph-lama-sd');
+  var ctx=spPphLamaKonteks();
+  if(!sdEl||!(ctx.mm>=2&&ctx.mm<=12))return;
+  if(paksa||!sdEl.value||sdEl.dataset.auto==='1'){
+    sdEl.value=String(ctx.mm-1);
+    sdEl.dataset.auto='1';
+  }
+}
+function syncSpPphLamaPanel(){
+  var wrap=document.getElementById('sp-pph-lama-wrap');
+  if(!wrap)return;
+  var ctx=spPphLamaKonteks();
+  var angka=spPphLamaAngka();
+  var ada=angka.b>0||angka.p>0||angka.iuran>0;
+  var sumber=(document.getElementById('sp-pph-lama-sumber')||{}).value||'';
+  var manual=sumber==='manual'&&ada;
+  var tanyaEl=document.getElementById('sp-pph-lama-tanya');
+  var grid=document.getElementById('sp-pph-lama-grid');
+  var note=document.getElementById('sp-pph-lama-manual-note');
+  var lead=document.getElementById('sp-pph-lama-lead');
+  if(!ctx.tanya&&!manual){
+    wrap.classList.add('u-hidden');
+    return;
+  }
+  wrap.classList.remove('u-hidden');
+  if(manual){
+    if(tanyaEl)tanyaEl.classList.add('u-hidden');
+    if(note)note.classList.remove('u-hidden');
+    if(grid)grid.classList.remove('u-hidden');
+    if(lead)lead.textContent='Angka payroll manual perusahaan ini sebelum SiGaji. Dipakai rekonsiliasi Desember. Bulan kerja pajak tetap dihitung dari tanggal masuk.';
+    return;
+  }
+  if(note)note.classList.add('u-hidden');
+  if(tanyaEl)tanyaEl.classList.remove('u-hidden');
+  var namaBln=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  if(lead)lead.textContent='Masuk '+(namaBln[ctx.mm]||'')+' '+ctx.thn+'. Sampai November potongan tetap dari gaji bulan ini. Desember menggabungkan bukti potong perusahaan lama hanya jika angkanya diisi.';
+  if(grid)grid.classList.toggle('u-hidden',spPphLamaModeValue()!=='a1');
+}
+function onSpPphLamaMode(){
+  var mode=spPphLamaModeValue();
+  var kosong=document.getElementById('sp-pph-lama-kosong');
+  if(kosong)kosong.checked=mode==='tidak';
+  var src=document.getElementById('sp-pph-lama-sumber');
+  if(src&&mode==='a1')src.value='pt_lama';
+  if(mode==='a1')spPphLamaSetSdOtomatis(false);
+  fillSpPphLamaHint();
+}
 function fillSpPphLamaFields(k){
   var thnEl=document.getElementById('sp-pph-lama-thn');
   var sdEl=document.getElementById('sp-pph-lama-sd');
@@ -301,11 +376,13 @@ function fillSpPphLamaFields(k){
   var s=k&&typeof getPphYtdAwal==='function'?getPphYtdAwal(k,thn):{bruto:0,pph:0,sd_bulan:0,iuran_jht_jp:0,tidak_ada:false,sumber:''};
   thnEl.value=String(thn);
   if(sdEl){
-    if(s.sd_bulan)sdEl.value=String(s.sd_bulan);
-    else{
-      var masuk=document.getElementById('sp-masuk-f');
-      var mm=masuk&&masuk.value?parseInt(String(masuk.value).slice(5,7),10):0;
-      sdEl.value=(mm>=2&&mm<=12)?String(mm-1):'';
+    if(s.sd_bulan){
+      sdEl.value=String(s.sd_bulan);
+      sdEl.dataset.auto='';
+    }else{
+      sdEl.value='';
+      sdEl.dataset.auto='1';
+      spPphLamaSetSdOtomatis(true);
     }
   }
   var fmtN=typeof formatRpInputNum==='function'?formatRpInputNum:function(n){return String(n||0);};
@@ -314,82 +391,91 @@ function fillSpPphLamaFields(k){
   if(iEl)iEl.value=s.iuran_jht_jp?fmtN(s.iuran_jht_jp):'';
   if(cEl)cEl.checked=!!s.tidak_ada;
   var srcEl=document.getElementById('sp-pph-lama-sumber');
-  if(srcEl){
-    var masukIso=(document.getElementById('sp-masuk-f')||{}).value||'';
-    var my0=parseInt(String(masukIso).slice(0,4),10)||0;
-    var mm0=parseInt(String(masukIso).slice(5,7),10)||0;
-    var defSumber=(s.sumber==='manual'||s.sumber==='pt_lama')?s.sumber:((my0===thn&&mm0>=2)?'pt_lama':'manual');
-    srcEl.value=defSumber;
-  }
+  if(srcEl)srcEl.value=(s.sumber==='manual'||s.sumber==='pt_lama')?s.sumber:'pt_lama';
+  var ada=s.bruto>0||s.pph>0||s.iuran_jht_jp>0;
+  if(s.tidak_ada)spPphLamaSetMode('tidak');
+  else if(ada&&s.sumber==='manual')spPphLamaSetMode('');
+  else if(ada)spPphLamaSetMode('a1');
+  else spPphLamaSetMode('nanti');
   if(typeof sigajiBindRpInputs==='function'){
     var grid=document.getElementById('sp-pph-lama-grid');
     if(grid)sigajiBindRpInputs(grid);
   }
   fillSpPphLamaHint();
 }
-function fillSpPphLamaHint(){
+function fillSpPphLamaHint(ev){
   var hint=document.getElementById('sp-pph-lama-hint');
+  var sdEl=document.getElementById('sp-pph-lama-sd');
+  if(ev&&ev.target&&ev.target.id==='sp-pph-lama-sd'&&sdEl)sdEl.dataset.auto='';
+  else if(spPphLamaModeValue()==='a1')spPphLamaSetSdOtomatis(false);
+  syncSpPphLamaPanel();
   if(!hint)return;
-  var thnEl=document.getElementById('sp-pph-lama-thn');
-  var thn=thnEl&&thnEl.value?parseInt(thnEl.value,10):spPphLamaTahunDariMasuk();
-  if(thnEl&&!thnEl.value)thnEl.value=String(thn);
-  var kosong=document.getElementById('sp-pph-lama-kosong');
-  var b=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-bruto')||{}).value):0;
-  var p=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-pph')||{}).value):0;
-  var iuran=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-iuran')||{}).value):0;
-  var masuk=(document.getElementById('sp-masuk-f')||{}).value||'';
-  var mm=parseInt(String(masuk).slice(5,7),10)||0;
-  var my=parseInt(String(masuk).slice(0,4),10)||0;
-  var tetap=true;
-  var tipeEl=document.getElementById('sp-tipe-kerja-f');
-  if(tipeEl&&tipeEl.value==='tidak_tetap')tetap=false;
-  if(kosong&&kosong.checked){
-    hint.textContent='Ditandai tidak ada PPh PT lain tahun '+thn+' — rekonsiliasi Desember hanya memakai gaji di SiGaji.';
-    return;
-  }
-  if(!tetap){
-    hint.textContent='Pegawai tidak tetap: saldo PT lama tidak dipakai (PPh tetap TER).';
-    return;
-  }
-  var sd=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
+  var ctx=spPphLamaKonteks();
+  var angka=spPphLamaAngka();
+  var b=angka.b,p=angka.p,iuran=angka.iuran;
+  var mode=spPphLamaModeValue();
   var sumber=(document.getElementById('sp-pph-lama-sumber')||{}).value||'pt_lama';
-  var namaBln=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  if(my===thn&&mm>=2&&!(b>0||p>0||iuran>0)){
-    hint.textContent='Masuk bulan '+mm+' tahun '+thn+'. Isi bruto & PPh, pilih sumber PT lama (pindahan) atau payroll manual di sini (pindah ke SiGaji), atau centang jika tahun ini belum kerja di PT lain.';
-    return;
-  }
-  if((b>0||p>0||iuran>0)&&sumber==='manual'&&my===thn&&mm>=2){
+  if(sumber==='manual'&&(b>0||p>0||iuran>0)){
     hint.textContent='Payroll manual perusahaan ini: bulan kerja pajak hanya dari tanggal masuk (tidak ditambah s/d bulan saldo).';
     return;
   }
-  if((b>0||p>0||iuran>0)&&my===thn&&sd>=mm&&mm>=1){
-    hint.textContent='Bulan '+(namaBln[mm]||mm)+' juga dibayar di sini, keduanya tetap dihitung.';
+  if(!ctx.tanya){
+    hint.textContent='';
     return;
   }
-  if(b>0||p>0){
-    hint.textContent=sumber==='manual'
-      ?'Saldo payroll manual digabung di YTD Desember. Bulan kerja pajak tetap dari tanggal masuk.'
-      :'Saldo PT lama digabung saat rekonsiliasi Desember / resign. Bulan sebelum masuk dihitung sebagai bulan kerja pajak.';
+  if(mode==='tidak'){
+    hint.textContent='Tidak ada penghasilan di perusahaan lain tahun '+ctx.thn+'. Desember hanya memakai gaji di sini.';
     return;
   }
-  hint.textContent='Kosongkan jika pegawai sudah di perusahaan ini sejak Januari, atau belum ada penghasilan PPh 21 tahun ini.';
+  if(mode==='nanti'||!mode){
+    hint.textContent='Bukti potong belum disimpan. Tanda PPh PT lama tetap ada sampai A1 diisi, atau sampai dipilih belum kerja di perusahaan lain.';
+    return;
+  }
+  var sd=parseInt((sdEl||{}).value,10)||0;
+  var namaBln=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+  if(!(b>0||p>0||iuran>0)){
+    hint.textContent='Isi bruto, PPh yang sudah dipotong, dan iuran JHT+JP dari bukti potong A1. S/d bulan mengikuti bulan sebelum tanggal masuk.';
+    return;
+  }
+  if(ctx.my===ctx.thn&&sd>=ctx.mm&&ctx.mm>=1){
+    hint.textContent='Bulan '+(namaBln[ctx.mm]||ctx.mm)+' juga dibayar di sini, keduanya tetap dihitung.';
+    return;
+  }
+  hint.textContent='Saldo bukti potong digabung saat rekonsiliasi Desember atau resign. Bulan sebelum masuk dihitung sebagai bulan kerja pajak.';
 }
 function simpanSpPphLamaFromPanel(k){
-  if(!k)return;
-  var thnEl=document.getElementById('sp-pph-lama-thn');
-  if(!thnEl)return;
-  var thn=parseInt(thnEl.value,10)||spPphLamaTahunDariMasuk();
-  var kosong=document.getElementById('sp-pph-lama-kosong');
-  if(kosong&&kosong.checked){
+  if(!k||typeof setPphYtdAwal!=='function')return;
+  var wrap=document.getElementById('sp-pph-lama-wrap');
+  if(!wrap)return;
+  var ctx=spPphLamaKonteks();
+  var thn=ctx.thn;
+  var angka=spPphLamaAngka();
+  var sumber=(document.getElementById('sp-pph-lama-sumber')||{}).value||'';
+  if(wrap.classList.contains('u-hidden')){
+    if(sumber==='manual')return;
+    if(!ctx.tetap||(ctx.masuk&&ctx.my===thn&&ctx.mm===1))setPphYtdAwal(k,thn,0,0,0,0,false);
+    return;
+  }
+  if(sumber==='manual'&&(angka.b>0||angka.p>0||angka.iuran>0)){
+    var sdM=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
+    setPphYtdAwal(k,thn,angka.b,angka.p,sdM||undefined,angka.iuran,false,'manual');
+    return;
+  }
+  var mode=spPphLamaModeValue();
+  if(mode==='tidak'){
     setPphYtdAwal(k,thn,0,0,0,0,true);
     return;
   }
-  var sd=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
-  var b=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-bruto')||{}).value):0;
-  var p=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-pph')||{}).value):0;
-  var iuran=typeof parseRpInput==='function'?parseRpInput((document.getElementById('sp-pph-lama-iuran')||{}).value):0;
-  var sumber=(document.getElementById('sp-pph-lama-sumber')||{}).value||'pt_lama';
-  setPphYtdAwal(k,thn,b,p,sd||undefined,iuran,false,sumber);
+  if(mode==='a1'){
+    var sd=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
+    if(!(angka.b>0||angka.p>0||angka.iuran>0)){
+      setPphYtdAwal(k,thn,0,0,0,0,false);
+      return;
+    }
+    setPphYtdAwal(k,thn,angka.b,angka.p,sd||(ctx.mm>=2?ctx.mm-1:undefined),angka.iuran,false,'pt_lama');
+    return;
+  }
+  setPphYtdAwal(k,thn,0,0,0,0,false);
 }
 if(typeof window!=='undefined'){
   window.renderMigrasiPphSaldo=renderMigrasiPphSaldo;
@@ -398,5 +484,6 @@ if(typeof window!=='undefined'){
   window.clearMigrasiPphSaldoTahun=clearMigrasiPphSaldoTahun;
   window.fillSpPphLamaFields=fillSpPphLamaFields;
   window.fillSpPphLamaHint=fillSpPphLamaHint;
+  window.onSpPphLamaMode=onSpPphLamaMode;
   window.simpanSpPphLamaFromPanel=simpanSpPphLamaFromPanel;
 }

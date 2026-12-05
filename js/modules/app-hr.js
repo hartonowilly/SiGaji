@@ -50,6 +50,7 @@ function onSpTipeKerjaChange() {
     var spNik = document.getElementById('sp-nik');
     if (spNik) spNik.textContent = k.nik;
   }
+  if (typeof fillSpPphLamaHint === 'function') fillSpPphLamaHint();
 }
 
 function karSiklusGajiOf(k){

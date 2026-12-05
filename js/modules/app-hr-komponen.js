@@ -449,7 +449,7 @@ async function simpanKarPanel(){
   var msgSimpan='Profil '+k.nama+' disimpan'+(appliedTpl?' — komponen gaji dari template':'');
   var thnMasuk=parseInt(String(k.masuk||'').slice(0,4),10);
   if(typeof sigajiKarPerluSaldoPphLama==='function'&&sigajiKarPerluSaldoPphLama(k,thnMasuk)){
-    msgSimpan+=' — isi PPh PT lama (atau centang jika tahun ini belum kerja di PT lain) agar Desember benar';
+    msgSimpan+=' — jawab penghasilan perusahaan lain: belum ada, isi bukti potong A1, atau nanti saja';
   }
   toast(msgSimpan);
   /* Resign: tawarkan putus tautan Telegram (tidak otomatis — harus konfirmasi). */

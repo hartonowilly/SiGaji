@@ -15,25 +15,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="/css/sigaji-tokens.css?v=11.7.76">
-<link rel="stylesheet" href="/css/styles.css?v=11.7.76">
-<link rel="stylesheet" href="/css/ui-refresh.css?v=11.7.76">
-<link rel="stylesheet" href="/css/sigaji-utilities.css?v=11.7.76">
-<link rel="stylesheet" href="/css/sigaji-ui-enhance.css?v=11.7.76">
-<link rel="stylesheet" href="/css/sigaji-table.css?v=11.7.76">
-<link rel="stylesheet" href="/css/sigaji-components.css?v=11.7.76">
-<link rel="stylesheet" href="/css/sigaji-tema-kertas.css?v=11.7.76">
-<link rel="stylesheet" href="/css/sigaji-tema-siang.css?v=11.7.76">
-<link rel="stylesheet" href="/css/sigaji-print.css?v=11.7.76">
-<link rel="stylesheet" href="/css/sigaji-mobile-web.css?v=11.7.76">
+<link rel="stylesheet" href="/css/sigaji-tokens.css?v=11.7.77">
+<link rel="stylesheet" href="/css/styles.css?v=11.7.77">
+<link rel="stylesheet" href="/css/ui-refresh.css?v=11.7.77">
+<link rel="stylesheet" href="/css/sigaji-utilities.css?v=11.7.77">
+<link rel="stylesheet" href="/css/sigaji-ui-enhance.css?v=11.7.77">
+<link rel="stylesheet" href="/css/sigaji-table.css?v=11.7.77">
+<link rel="stylesheet" href="/css/sigaji-components.css?v=11.7.77">
+<link rel="stylesheet" href="/css/sigaji-tema-kertas.css?v=11.7.77">
+<link rel="stylesheet" href="/css/sigaji-tema-siang.css?v=11.7.77">
+<link rel="stylesheet" href="/css/sigaji-print.css?v=11.7.77">
+<link rel="stylesheet" href="/css/sigaji-mobile-web.css?v=11.7.77">
 <style>
 html,body{background:#0c1929;}
 html[data-sigaji-resume-pending="1"] #login{display:none!important}
 </style>
-<script src="/js/modules/app-api-shim.js?v=11.7.76"></script>
+<script src="/js/modules/app-api-shim.js?v=11.7.77"></script>
 </head>
 <body>
-<script src="/js/modules/app-boot-resume.js?v=11.7.76"></script>
+<script src="/js/modules/app-boot-resume.js?v=11.7.77"></script>
 <!-- LOGIN -->
 <div id="login">
 <div class="login-bg-deco" aria-hidden="true"></div>
@@ -1416,27 +1416,41 @@ html[data-sigaji-resume-pending="1"] #login{display:none!important}
         <div class="fg"><label>Atasan Langsung</label><input id="sp-atasan-f"></div>
         <div class="fg"><label>Lokasi Kerja</label><input id="sp-lokasi-f"></div>
       </div>
-      <div class="stit">PPh 21 saldo YTD (tahun masuk)</div>
-      <p class="font-11 text-muted leading-normal mb-md">Isi dari bukti potong / A1 PT lama (pindahan) atau dari payroll manual perusahaan ini sebelum SiGaji: bruto PPh, PPh terpotong, dan iuran JHT+JP. Dipakai rekonsiliasi Desember. Pilih sumber supaya plafon biaya jabatan (bulan kerja) tidak kelebihan.</p>
-      <div class="fg2 sp-kar-grid" id="sp-pph-lama-grid">
-        <div class="fg"><label>Tahun pajak</label><input class="bi" type="number" id="sp-pph-lama-thn" min="2020" max="2099" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1"></div>
-        <div class="fg"><label>S/d bulan (1–12)</label><input class="bi" type="number" id="sp-pph-lama-sd" min="1" max="12" placeholder="mis. 2 = Feb" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1"></div>
-        <div class="fg"><label>Sumber saldo</label>
-          <select class="bi" id="sp-pph-lama-sumber" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1">
-            <option value="pt_lama">PT lama (pindahan)</option>
-            <option value="manual">Payroll manual perusahaan ini</option>
-          </select>
-        </div>
-        <div class="fg"><label>Bruto PPh kumulatif</label><input class="bi inp-rp" id="sp-pph-lama-bruto" data-rp="1" inputmode="numeric" placeholder="0" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1"></div>
-        <div class="fg"><label>PPh 21 sudah dipotong</label><input class="bi inp-rp" id="sp-pph-lama-pph" data-rp="1" inputmode="numeric" placeholder="0" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1"></div>
-        <div class="fg"><label>Iuran JHT+JP karyawan</label><input class="bi inp-rp" id="sp-pph-lama-iuran" data-rp="1" inputmode="numeric" placeholder="0"></div>
-        <div class="fg ff">
-          <label class="fl items-center gap-xs font-12 cursor-pointer">
-            <input class="chk-brand" type="checkbox" id="sp-pph-lama-kosong" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint">
-            Tidak ada penghasilan PPh 21 di PT lain tahun ini
+      <div id="sp-pph-lama-wrap" class="u-hidden">
+        <div class="stit">Penghasilan di perusahaan lain tahun masuk</div>
+        <p class="font-11 text-muted leading-normal mb-md" id="sp-pph-lama-lead"></p>
+        <div class="fg ff" id="sp-pph-lama-tanya">
+          <label class="fl items-start gap-xs font-12 cursor-pointer mb-xs">
+            <input class="mt-2px" type="radio" name="sp-pph-lama-mode" value="tidak" data-sigaji-action="invoke" data-fn="onSpPphLamaMode">
+            <span>Belum kerja di perusahaan lain tahun ini</span>
           </label>
-          <div class="font-10 text-muted mt-xs leading-normal" id="sp-pph-lama-hint"></div>
+          <label class="fl items-start gap-xs font-12 cursor-pointer mb-xs">
+            <input class="mt-2px" type="radio" name="sp-pph-lama-mode" value="a1" data-sigaji-action="invoke" data-fn="onSpPphLamaMode">
+            <span>Ada bukti potong A1 dari perusahaan lama</span>
+          </label>
+          <label class="fl items-start gap-xs font-12 cursor-pointer">
+            <input class="mt-2px" type="radio" name="sp-pph-lama-mode" value="nanti" data-sigaji-action="invoke" data-fn="onSpPphLamaMode">
+            <span>Nanti saja, bukti potong belum sampai</span>
+          </label>
         </div>
+        <p class="font-11 text-muted leading-normal mb-md u-hidden" id="sp-pph-lama-manual-note">Payroll manual perusahaan ini: angka di bawah dari payroll sebelum SiGaji, bukan dari A1 perusahaan lain.</p>
+        <div class="fg2 sp-kar-grid u-hidden" id="sp-pph-lama-grid">
+          <div class="fg u-hidden"><label>Tahun pajak</label><input class="bi" type="number" id="sp-pph-lama-thn" min="2020" max="2099" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1"></div>
+          <div class="fg"><label>S/d bulan di bukti potong</label><input class="bi" type="number" id="sp-pph-lama-sd" min="1" max="12" placeholder="mis. 2 = Februari" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1"></div>
+          <div class="fg u-hidden"><label>Sumber saldo</label>
+            <select class="bi" id="sp-pph-lama-sumber" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1">
+              <option value="pt_lama">PT lama (pindahan)</option>
+              <option value="manual">Payroll manual perusahaan ini</option>
+            </select>
+          </div>
+          <div class="fg"><label>Bruto di bukti potong</label><input class="bi inp-rp" id="sp-pph-lama-bruto" data-rp="1" inputmode="numeric" placeholder="0" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1"></div>
+          <div class="fg"><label>PPh 21 sudah dipotong</label><input class="bi inp-rp" id="sp-pph-lama-pph" data-rp="1" inputmode="numeric" placeholder="0" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint" data-sigaji-live="1"></div>
+          <div class="fg"><label>Iuran JHT+JP karyawan</label><input class="bi inp-rp" id="sp-pph-lama-iuran" data-rp="1" inputmode="numeric" placeholder="0"></div>
+          <div class="fg ff u-hidden">
+            <input type="checkbox" id="sp-pph-lama-kosong" data-sigaji-action="invoke" data-fn="fillSpPphLamaHint">
+          </div>
+        </div>
+        <div class="font-10 text-muted mt-xs leading-normal" id="sp-pph-lama-hint"></div>
       </div>
       <div class="stit">Rekening Bank</div>
       <div class="fg2 sp-kar-grid sp-bank-grid">
@@ -1847,60 +1861,60 @@ html[data-sigaji-resume-pending="1"] #login{display:none!important}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="/js/vendor/jspdf.umd.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-<script src="/js/sigaji-save-file.js?v=11.7.76"></script>
-<script src="/js/constants.js?v=11.7.76"></script>
-<script src="/js/pajak-aturan.js?v=11.7.76"></script>
-<script src="/js/sigaji-icons.js?v=11.7.76"></script>
-<script src="/js/sigaji-ui.js?v=11.7.76"></script>
-<script src="/js/sigaji-dom.js?v=11.7.76"></script>
-<script src="/js/sigaji-api.js?v=11.7.76"></script>
-<script src="/js/karyawan-tipe.js?v=11.7.76"></script>
-<script src="/js/siklus-bayar.js?v=11.7.76"></script>
-<script src="/js/storage-idb.js?v=11.7.76"></script>
-<script src="/js/storage.js?v=11.7.76"></script>
-<script src="/js/ptkp.js?v=11.7.76"></script>
-<script src="/js/modules/app-globals.js?v=11.7.76"></script>
-<script src="/js/modules/app-core.js?v=11.7.76"></script>
-<script src="/js/modules/app-access.js?v=11.7.76"></script>
-<script src="/js/modules/app-auth.js?v=11.7.76"></script>
-<script src="/js/modules/app-sys.js?v=11.7.76"></script>
-<script src="/js/modules/app-hr.js?v=11.7.76"></script>
-<script src="/js/modules/app-hr-komponen.js?v=11.7.76"></script>
-<script src="/js/modules/app-hr-gaji-tpl.js?v=11.7.76"></script>
-<script src="/js/modules/app-hr-payroll.js?v=11.7.76"></script>
-<script src="/js/modules/app-hr-tunjvar.js?v=11.7.76"></script>
-<script src="/js/modules/app-slip.js?v=11.7.76"></script>
-<script src="/js/modules/app-reports.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-converter-bank.js?v=11.7.76"></script>
-<script src="/js/modules/ebupot-export.js?v=11.7.76"></script>
-<script src="/js/modules/bpjs-export.js?v=11.7.76"></script>
-<script src="/js/modules/app-absensi.js?v=11.7.76"></script>
-<script src="/js/modules/app-mobile.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-hrd-ux.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-payroll-insights.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-features-v2.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-product-v3.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-dash-brief.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-sim-thr-pesangon.js?v=11.7.76"></script>
-<script src="/js/periode-pola.js?v=11.7.76"></script>
-<script src="/js/modules/app-master.js?v=11.7.76"></script>
-<script src="/js/modules/app-migrasi-pph.js?v=11.7.76"></script>
-<script src="/js/pwa-history.js?v=11.7.76"></script>
-<script src="/js/modules/app-shell.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-ui-polish.js?v=11.7.76"></script>
-<script src="/js/modules/sigaji-cabang.js?v=11.7.76"></script>
-<script src="/js/pesangon.js?v=11.7.76"></script>
-<script src="/js/payroll-worker-host.js?v=11.7.76"></script>
-<script src="/js/config.js?v=11.7.76"></script>
+<script src="/js/sigaji-save-file.js?v=11.7.77"></script>
+<script src="/js/constants.js?v=11.7.77"></script>
+<script src="/js/pajak-aturan.js?v=11.7.77"></script>
+<script src="/js/sigaji-icons.js?v=11.7.77"></script>
+<script src="/js/sigaji-ui.js?v=11.7.77"></script>
+<script src="/js/sigaji-dom.js?v=11.7.77"></script>
+<script src="/js/sigaji-api.js?v=11.7.77"></script>
+<script src="/js/karyawan-tipe.js?v=11.7.77"></script>
+<script src="/js/siklus-bayar.js?v=11.7.77"></script>
+<script src="/js/storage-idb.js?v=11.7.77"></script>
+<script src="/js/storage.js?v=11.7.77"></script>
+<script src="/js/ptkp.js?v=11.7.77"></script>
+<script src="/js/modules/app-globals.js?v=11.7.77"></script>
+<script src="/js/modules/app-core.js?v=11.7.77"></script>
+<script src="/js/modules/app-access.js?v=11.7.77"></script>
+<script src="/js/modules/app-auth.js?v=11.7.77"></script>
+<script src="/js/modules/app-sys.js?v=11.7.77"></script>
+<script src="/js/modules/app-hr.js?v=11.7.77"></script>
+<script src="/js/modules/app-hr-komponen.js?v=11.7.77"></script>
+<script src="/js/modules/app-hr-gaji-tpl.js?v=11.7.77"></script>
+<script src="/js/modules/app-hr-payroll.js?v=11.7.77"></script>
+<script src="/js/modules/app-hr-tunjvar.js?v=11.7.77"></script>
+<script src="/js/modules/app-slip.js?v=11.7.77"></script>
+<script src="/js/modules/app-reports.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-converter-bank.js?v=11.7.77"></script>
+<script src="/js/modules/ebupot-export.js?v=11.7.77"></script>
+<script src="/js/modules/bpjs-export.js?v=11.7.77"></script>
+<script src="/js/modules/app-absensi.js?v=11.7.77"></script>
+<script src="/js/modules/app-mobile.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-hrd-ux.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-payroll-insights.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-features-v2.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-product-v3.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-dash-brief.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-sim-thr-pesangon.js?v=11.7.77"></script>
+<script src="/js/periode-pola.js?v=11.7.77"></script>
+<script src="/js/modules/app-master.js?v=11.7.77"></script>
+<script src="/js/modules/app-migrasi-pph.js?v=11.7.77"></script>
+<script src="/js/pwa-history.js?v=11.7.77"></script>
+<script src="/js/modules/app-shell.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-ui-polish.js?v=11.7.77"></script>
+<script src="/js/modules/sigaji-cabang.js?v=11.7.77"></script>
+<script src="/js/pesangon.js?v=11.7.77"></script>
+<script src="/js/payroll-worker-host.js?v=11.7.77"></script>
+<script src="/js/config.js?v=11.7.77"></script>
 <script src="/js/vendor/supabase.js?v=2.105.4"></script>
-<script src="/js/cloud-branding.js?v=11.7.76"></script>
-<script src="/js/cloud-roles.js?v=11.7.76"></script>
-<script src="/js/cloud-delta.js?v=11.7.76"></script>
-<script src="/js/outbox.js?v=11.7.76"></script>
-<script src="/js/cloud-tables.js?v=11.7.76"></script>
-<script src="/js/cloud-sync.js?v=11.7.76"></script>
-<script src="/js/modules/app-boot.js?v=11.7.76"></script>
-<script src="/js/sigaji-events.js?v=11.7.76"></script>
-<script src="/js/pwa-install.js?v=11.7.76"></script>
+<script src="/js/cloud-branding.js?v=11.7.77"></script>
+<script src="/js/cloud-roles.js?v=11.7.77"></script>
+<script src="/js/cloud-delta.js?v=11.7.77"></script>
+<script src="/js/outbox.js?v=11.7.77"></script>
+<script src="/js/cloud-tables.js?v=11.7.77"></script>
+<script src="/js/cloud-sync.js?v=11.7.77"></script>
+<script src="/js/modules/app-boot.js?v=11.7.77"></script>
+<script src="/js/sigaji-events.js?v=11.7.77"></script>
+<script src="/js/pwa-install.js?v=11.7.77"></script>
 </body>
 </html>
