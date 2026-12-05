@@ -657,12 +657,18 @@ if(typeof document!=='undefined'){
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindPayrollSpTabsOnce);
   else bindPayrollSpTabsOnce();
 }
+function sigajiLayarLogin(){
+  var app=document.getElementById('app');
+  if(!app)return true;
+  var d=app.style.display;
+  return d==='none'||d==='';
+}
 function openModal(id){
   var el=document.getElementById(id);
   if(!el)return;
   var already=el.classList.contains('show');
   el.classList.add('show');
-  if(!already&&typeof sigajiHistPush==='function')sigajiHistPush({sigaji:'modal',id:id});
+  if(!already&&!sigajiLayarLogin()&&typeof sigajiHistPush==='function')sigajiHistPush({sigaji:'modal',id:id});
 }
 function closeModal(id){
   var el=document.getElementById(id);
