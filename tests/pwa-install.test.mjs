@@ -60,6 +60,10 @@ assert('GPS teks bukan hanya iPhone', !/iPhone\/iOS/.test(fs.readFileSync(path.j
 assert('latar html biru tua', /html,body\{background:#0c1929/.test(tpl));
 assert('sw.js tidak di-cache lama', /\/sw\.js/.test(headers) && /no-store/.test(headers));
 assert('PWA tanpa blur modal', /sigaji-standalone/.test(pwa) && /html\.sigaji-standalone \.mbd\.show/.test(cssMob) && /backdrop-filter:\s*none/.test(cssMob));
+assert('kotak login di luar #app', (function () {
+  var before = tpl.slice(0, tpl.indexOf('<div id="app">'));
+  return before.indexOf('id="m-forgot"') >= 0 && before.indexOf('id="m-register"') >= 0 && before.indexOf('id="m-pw-reset"') >= 0;
+})());
 
 ['sigaji-180.png', 'sigaji-192.png', 'sigaji-512.png', 'sigaji-maskable-192.png', 'sigaji-maskable-512.png'].forEach(function (name) {
   const p = path.join(ROOT, 'icons', 'pwa', name);
