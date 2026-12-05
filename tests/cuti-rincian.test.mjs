@@ -126,20 +126,23 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
       { tgl: '2026-12-24', nama: 'Cuti Bersama Natal', tipe: 'cuti-bersama' },
     ],
   });
-  assertEq('masuk Okt: CB Lebaran tidak potong', px2.countCutiBersama(2026, 'K0018'), 1);
+  assertEq('masuk Okt: Lebaran dan Natal tidak potong', px2.countCutiBersama(2026, 'K0018'), 0);
   assertEq(
-    'masuk Okt: terpakai = CB setelah masuk saja',
+    'masuk Okt: terpakai 0',
     px2.cutiManual('K0018', 2026) + px2.countCutiBersama(2026, 'K0018'),
-    1
+    0
   );
   const r2 = px2.rincianCutiTahun('K0018', 2026);
-  assertEq('masuk Okt: rincian cb 1 (Natal)', r2.cb, 1);
+  const natalBaru = r2.items.find(function (it) { return it.tgl === '2026-12-24'; });
+  assertEq('masuk Okt: Natal tercatat', natalBaru && natalBaru.cutiBersama, true);
+  assertEq('masuk Okt: Natal tidak mengurangi jatah', natalBaru && natalBaru.hitung, 'tidak');
+  assertEq('masuk Okt: rincian cb 0', r2.cb, 0);
   assertEq(
     'masuk Okt: Lebaran tidak di rincian',
     r2.items.some(function (it) { return it.tgl === '2026-03-31'; }),
     false
   );
-  assertEq('karyawan lama tanpa tgl masuk: CB penuh', px2.countCutiBersama(2026), 5);
+  assertEq('karyawan lama: CB sebelum 28 Okt tetap dihitung', px2.countCutiBersama(2026), 4);
 }
 
 {
@@ -243,14 +246,15 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
     perusahaan: { hariKerja: 6 },
     masterCuti: { cbPotong: true, kuota: 12, carryover: 'no' },
     hariLibur: [
-      { tgl: '2026-12-29', nama: 'Cuti Akhir Tahun', tipe: 'cuti-bersama' },
+      { tgl: '2026-03-20', nama: 'Cuti Bersama Idulfitri', tipe: 'cuti-bersama' },
+      { tgl: '2026-12-24', nama: 'Cuti Bersama Natal', tipe: 'cuti-bersama' },
       { tgl: '2027-01-04', nama: 'Cuti Bersama 2027', tipe: 'cuti-bersama' },
     ],
-    absensi: { K1: { '2026-12-29': 'cuti', '2027-01-04': 'cuti' } },
+    absensi: { K1: { '2026-03-20': 'cuti', '2026-12-24': 'cuti', '2027-01-04': 'cuti' } },
     karyawan: [{ nik: 'K1', nama: 'Sari', masuk: '2020-01-01' }],
     periodes: [],
   });
-  assertEq('2026 cuti bersama tetap potong', px27.countCutiBersama(2026, 'K1'), 1);
+  assertEq('sebelum UU tetap potong', px27.countCutiBersama(2026, 'K1'), 1);
   assertEq('2027 cuti bersama tidak potong', px27.countCutiBersama(2027, 'K1'), 0);
   const r27 = px27.rincianCutiTahun('K1', 2027);
   const jan = r27.items.find((it) => it.tgl === '2027-01-04');
@@ -259,11 +263,14 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
   assertEq('2027 tidak jadi cuti pribadi', r27.manual, 0);
   assertEq('2027 terpakai 0', r27.total, 0);
   const r26 = px27.rincianCutiTahun('K1', 2026);
-  const des = r26.items.find((it) => it.tgl === '2026-12-29');
-  assertEq('2026 tetap mengurangi jatah', des && des.hitung, 'cuti_bersama');
+  const mar = r26.items.find((it) => it.tgl === '2026-03-20');
+  const natal = r26.items.find((it) => it.tgl === '2026-12-24');
+  assertEq('Maret 2026 tetap mengurangi jatah', mar && mar.hitung, 'cuti_bersama');
+  assertEq('24 Des 2026 tidak mengurangi jatah', natal && natal.hitung, 'tidak');
+  assertEq('24 Des 2026 tidak jadi cuti pribadi', r26.manual, 0);
   px27.sigajiKunciSisaCutiTahun(2026);
   const sisa26 = px27.karyawan[0].cuti_sisa_tahun['2026'];
-  assertEq('kunci 2026 sudah dipotong satu hari', sisa26, 11);
+  assertEq('kunci 2026 hanya dipotong hari sebelum UU', sisa26, 11);
   px27.rincianCutiTahun('K1', 2027);
   assertEq('lihat 2027 tidak mengubah sisa 2026', px27.karyawan[0].cuti_sisa_tahun['2026'], sisa26);
 }

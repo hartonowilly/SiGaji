@@ -272,7 +272,7 @@ function renderAbsensiBody(){
   var cbB=0;
   if(masterCuti.cbPotong){
     hariLibur.forEach(function(l){
-      if(l.tipe==='cuti-bersama'&&l.tgl>=pAbs.start&&l.tgl<=pAbs.end&&String(l.tgl)<'2027-01-01'&&!isHariLiburKerja(new Date(l.tgl+'T12:00:00').getDay()))cbB++;
+      if(l.tipe==='cuti-bersama'&&l.tgl>=pAbs.start&&l.tgl<=pAbs.end&&String(l.tgl)<cutiBersamaTidakPotongSejak()&&!isHariLiburKerja(new Date(l.tgl+'T12:00:00').getDay()))cbB++;
     });
   }
   h='<div class="card fl gap2 flex-wrap items-center"><span class="font-11 fw-700 text-muted">'+escapeHtml(pAbs.nama)+':</span><span class="ab-stat-pill is-hadir">Hari Kerja (dalam rentang): '+String(hkP)+'</span>'+(cbB>0?'<span class="ab-stat-pill is-cuti">Cuti Bersama (dalam rentang): '+String(cbB)+' hari</span>':'')+'<span class="font-10 text-subtle ml-auto">Pola: Senin-'+((perusahaan.hariKerja||6)===6?'Sabtu':'Jumat')+' · hover H = jam check-in mobile</span></div>';
@@ -640,8 +640,8 @@ function detailCuti(nik,yr,tracking){
       if(it.hitung==='tidak'){
         ket.push(!it.hariKerja
           ?'tidak potong kuota (jatuh di hari libur/akhir pekan)'
-          :(String(it.tgl)>='2027-01-01'
-            ?'tidak potong kuota (mulai 2027 cuti bersama tidak mengurangi jatah)'
+          :(String(it.tgl)>=cutiBersamaTidakPotongSejak()
+            ?'tidak potong kuota (sejak 28 Oktober 2026 cuti bersama tidak mengurangi jatah)'
             :'tidak potong kuota (setelan cuti bersama dimatikan)'));
       }else if(it.cutiBersama&&it.diAbsensi){
         ket.push('diabsen "C" juga — dihitung sekali');
@@ -749,7 +749,7 @@ function renderHariLibur(){
   el.innerHTML=Object.entries(grouped).sort(function(a,b){return Number(b[0])-Number(a[0]);}).map(function(kv){
     return '<div class="tabs-spaced-lg"><div class="font-11 fw-700 text-muted border-bottom-muted" style="padding:4px 0; margin-bottom:.4rem">'+kv[0]+' — '+kv[1].length+' hari</div>'
       +kv[1].map(function(l){
-        return '<div class="libur-item"><div><strong>'+l.nama+'</strong>'+(l.tipe==='cuti-bersama'&&masterCuti.cbPotong&&String(l.tgl)<'2027-01-01'?'<span class="font-9 ct-purple" style="margin-left:4px">-1 kuota</span>':'')+'<br><span class="u-muted-10">'+l.tgl+'</span></div><div class="fl gap1"><span class="bdg '+(tc[l.tipe]||'b-gray')+'">'+(tn[l.tipe]||l.tipe)+'</span><button class="btn btn-sm btn-r"'+sigajiDataAction('hapus-libur',{tgl:l.tgl})+'>&#10007;</button></div></div>';
+        return '<div class="libur-item"><div><strong>'+l.nama+'</strong>'+(l.tipe==='cuti-bersama'&&masterCuti.cbPotong&&String(l.tgl)<cutiBersamaTidakPotongSejak()?'<span class="font-9 ct-purple" style="margin-left:4px">-1 kuota</span>':'')+'<br><span class="u-muted-10">'+l.tgl+'</span></div><div class="fl gap1"><span class="bdg '+(tc[l.tipe]||'b-gray')+'">'+(tn[l.tipe]||l.tipe)+'</span><button class="btn btn-sm btn-r"'+sigajiDataAction('hapus-libur',{tgl:l.tgl})+'>&#10007;</button></div></div>';
       }).join('')+'</div>';
   }).join('');
 }

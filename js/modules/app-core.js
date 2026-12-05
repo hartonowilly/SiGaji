@@ -475,17 +475,18 @@ function isHariCutiBersamaKerja(tglIso){
   if(!l)return false;
   return !isHariLiburKerja(new Date(d+'T12:00:00').getDay());
 }
-/** Memotong jatah hanya sampai 31 Des 2026, dan hanya bila sakelar Master nyala. */
+/** UU 27/2026 Pasal 313: berlaku sejak diundangkan. Pasal 118 ayat (6) mulai tanggal ini. */
+function cutiBersamaTidakPotongSejak(){return '2026-10-28';}
+/** Memotong jatah hanya sebelum 28 Oktober 2026, dan hanya bila sakelar Master nyala. */
 function cutiBersamaTanggalMemotongKuota(tglIso){
   if(typeof masterCuti==='undefined'||!masterCuti||masterCuti.cbPotong===false)return false;
   var d=toIsoDate(tglIso);
-  if(!d||d>='2027-01-01')return false;
+  if(!d||d>=cutiBersamaTidakPotongSejak())return false;
   return isHariCutiBersamaKerja(d);
 }
 function countCutiBersama(yr,nik,sampaiIso){
   if(!masterCuti.cbPotong)return 0;
   const y=String(yr);
-  if((parseInt(y,10)||0)>=2027)return 0;
   const sampai=toIsoDate(sampaiIso);
   return hariLibur.filter(function(l){
     if(l.tipe!=='cuti-bersama')return false;
@@ -493,7 +494,7 @@ function countCutiBersama(yr,nik,sampaiIso){
     if(!t||!t.startsWith(y))return false;
     if(sampai&&t>sampai)return false;
     if(!cutiDalamMasaKerja(t,nik))return false;
-    return !isHariLiburKerja(new Date(t+'T12:00:00').getDay());
+    return cutiBersamaTanggalMemotongKuota(t);
   }).length;
 }
 /** Cuti bersama di tahun `yr` plus hari libur cuti-bersama di tahun sebelumnya yang jatuh dalam periode gaji (penyilang tahun). */
@@ -517,11 +518,11 @@ function countCutiBersamaUntukTahunDanPeriode(yr,periode,nik){
   return n+extra;
 }
 /** Supaya absensi "C" di hari cuti bersama tidak dihitung lagi sebagai cuti pribadi.
- *  Sampai 2026 itu sama dengan hari yang memotong jatah. Mulai 2027 hari itu tetap bukan cuti pribadi, tetapi jatah tidak berkurang. */
+ *  Sebelum 28 Oktober 2026 itu sama dengan hari yang memotong jatah. Sejak tanggal itu hari itu tetap bukan cuti pribadi, tetapi jatah tidak berkurang. */
 function isCutiBersamaPotongKuotaTgl(tglIso){
   var d=toIsoDate(tglIso);
   if(!d)return false;
-  if(d>='2027-01-01')return isHariCutiBersamaKerja(d);
+  if(d>=cutiBersamaTidakPotongSejak())return isHariCutiBersamaKerja(d);
   return cutiBersamaTanggalMemotongKuota(d);
 }
 /** Cuti dari absensi yang memakai kuota (hari cuti bersama di absen sebagai C tidak dihitung ganda). */
