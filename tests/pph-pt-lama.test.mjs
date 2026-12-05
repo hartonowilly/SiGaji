@@ -271,6 +271,27 @@ assert('radio A1 tetap kecil', cssPph.indexOf('#sp-pph-lama-tanya input') >= 0 &
   pxForm.simpanSpPphLamaFromPanel(man);
   assertEq('payroll manual tidak berubah jadi A1', man.pph_ytd_awal[thKey].sumber, 'manual');
   assertEq('payroll manual bruto tetap', man.pph_ytd_awal[thKey].bruto, 8000000);
+
+  const nanti = { nik: 'K-NANTI', masuk: th + '-03-01', tipe_kerja: 'tetap' };
+  pxForm.setPphYtdAwal(nanti, th, 16_000_000, 400_000, 2, 0, false, 'pt_lama');
+  ids['sp-masuk-f'].value = th + '-03-01';
+  ids['sp-tipe-kerja-f'].value = 'tetap';
+  pxForm.fillSpPphLamaFields(nanti);
+  radios.forEach((r) => { r.checked = r.value === 'nanti'; });
+  pxForm.onSpPphLamaMode();
+  pxForm.simpanSpPphLamaFromPanel(nanti);
+  assertEq('nanti saja tidak menghapus bruto A1', nanti.pph_ytd_awal[thKey].bruto, 16_000_000);
+  assertEq('nanti saja tidak menghapus PPh A1', nanti.pph_ytd_awal[thKey].pph, 400_000);
+  assertEq('nanti saja tidak menghapus sumber A1', nanti.pph_ytd_awal[thKey].sumber, 'pt_lama');
+
+  const belum = { nik: 'K-BELUM', masuk: th + '-04-01', tipe_kerja: 'tetap' };
+  pxForm.setPphYtdAwal(belum, th, 0, 0, 0, 0, true);
+  ids['sp-masuk-f'].value = th + '-04-01';
+  pxForm.fillSpPphLamaFields(belum);
+  radios.forEach((r) => { r.checked = r.value === 'nanti'; });
+  pxForm.onSpPphLamaMode();
+  pxForm.simpanSpPphLamaFromPanel(belum);
+  assert('nanti saja tidak menghapus tanda belum kerja di PT lain', belum.pph_ytd_awal[thKey].tidak_ada === true);
 }
 
 console.log('pph-pt-lama.test.mjs: all passed');
