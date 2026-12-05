@@ -35,6 +35,8 @@ body{font-family:var(--font,'Segoe UI',system-ui,sans-serif);background:var(--bg
 .fg label{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px;text-transform:uppercase;letter-spacing:.6px}
 .fg input,.fg select,.fg textarea{width:100%;padding:9px 12px;border:1.5px solid var(--bd);border-radius:var(--radius-sm);font-size:13px;font-family:inherit;outline:none;background:var(--wh);transition:border .15s}
 .fg input:focus,.fg select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,160,.12)}
+#sp-pph-lama-tanya label{display:flex;align-items:flex-start;gap:.35rem;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--ink);margin:0 0 .4rem}
+#sp-pph-lama-tanya input{width:16px;height:16px;min-width:16px;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;flex:0 0 auto;accent-color:var(--blue)}
 .btn{padding:8px 16px;border:none;border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s}
 .btn-p{background:var(--blue);color:var(--on-primary,var(--wh))}.btn-p:hover{background:var(--blue-dark);color:var(--on-primary,var(--wh))}
 .btn-g{background:var(--gr);color:var(--wh)}.btn-g:hover{background:#1e4a07}

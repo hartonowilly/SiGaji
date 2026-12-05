@@ -137,6 +137,9 @@ const tplPph = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.
 assert('pertanyaan A1 di profil', tplPph.indexOf('Ada bukti potong A1 dari perusahaan lama') >= 0);
 assert('pilihan nanti saja', tplPph.indexOf('Nanti saja, bukti potong belum sampai') >= 0);
 assert('pilihan belum kerja di perusahaan lain', tplPph.indexOf('Belum kerja di perusahaan lain tahun ini') >= 0);
+assert('pilihan A1 bukan kotak isian penuh', tplPph.indexOf('class="fg ff" id="sp-pph-lama-tanya"') < 0);
+const cssPph = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'css/styles.css'), 'utf8');
+assert('radio A1 tetap kecil', cssPph.indexOf('#sp-pph-lama-tanya input') >= 0 && /#sp-pph-lama-tanya input\{[^}]*width:16px/.test(cssPph));
 
 {
   function cls() {
@@ -184,9 +187,13 @@ assert('pilihan belum kerja di perusahaan lain', tplPph.indexOf('Belum kerja di 
     fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'js/modules/app-migrasi-pph.js'), 'utf8'),
     pxForm
   );
-  const kar = { nik: 'K-MAR', masuk: '2026-03-10', tipe_kerja: 'tetap' };
+  const th = new Date().getFullYear();
+  const thKey = String(th);
+  ids['sp-masuk-f'].value = th + '-03-10';
+  const kar = { nik: 'K-MAR', masuk: th + '-03-10', tipe_kerja: 'tetap' };
   pxForm.fillSpPphLamaFields(kar);
-  assert('masuk Maret: pertanyaan tampil', !ids['sp-pph-lama-wrap'].classList.contains('u-hidden'));
+  assert('masuk Maret tahun ini: pertanyaan tampil', !ids['sp-pph-lama-wrap'].classList.contains('u-hidden'));
+  assert('pertanyaan tahun ini terlihat', !ids['sp-pph-lama-tanya'].classList.contains('u-hidden'));
   assert('masuk Maret tanpa angka: nanti', radios.find((r) => r.value === 'nanti').checked);
   assert('angka A1 masih tertutup', ids['sp-pph-lama-grid'].classList.contains('u-hidden'));
   radios.forEach((r) => { r.checked = r.value === 'a1'; });
@@ -196,33 +203,74 @@ assert('pilihan belum kerja di perusahaan lain', tplPph.indexOf('Belum kerja di 
   ids['sp-pph-lama-bruto'].value = '16000000';
   ids['sp-pph-lama-pph'].value = '400000';
   pxForm.simpanSpPphLamaFromPanel(kar);
-  assertEq('simpan A1 sumber pt lama', kar.pph_ytd_awal['2026'].sumber, 'pt_lama');
-  assertEq('simpan A1 bruto', kar.pph_ytd_awal['2026'].bruto, 16000000);
-  assertEq('simpan A1 s/d Februari', kar.pph_ytd_awal['2026'].sd_bulan, 2);
+  assertEq('simpan A1 sumber pt lama', kar.pph_ytd_awal[thKey].sumber, 'pt_lama');
+  assertEq('simpan A1 bruto', kar.pph_ytd_awal[thKey].bruto, 16000000);
+  assertEq('simpan A1 s/d Februari', kar.pph_ytd_awal[thKey].sd_bulan, 2);
   radios.forEach((r) => { r.checked = r.value === 'tidak'; });
   pxForm.onSpPphLamaMode();
   pxForm.simpanSpPphLamaFromPanel(kar);
-  assert('belum kerja di PT lain', kar.pph_ytd_awal['2026'].tidak_ada === true);
-  ids['sp-masuk-f'].value = '2026-01-05';
+  assert('belum kerja di PT lain', kar.pph_ytd_awal[thKey].tidak_ada === true);
+
+  const jan = { nik: 'K-JAN', masuk: th + '-01-15', tipe_kerja: 'tetap' };
+  pxForm.setPphYtdAwal(jan, th, 4_000_000, 60_000, 0, 0, false, 'pt_lama');
+  ids['sp-masuk-f'].value = th + '-01-15';
   ids['sp-tipe-kerja-f'].value = 'tetap';
-  pxForm.setPphYtdAwal(kar, 2026, 1000, 100, 1, 0, false, 'pt_lama');
-  pxForm.fillSpPphLamaFields(kar);
-  assert('masuk Januari: pertanyaan disembunyikan', ids['sp-pph-lama-wrap'].classList.contains('u-hidden'));
-  pxForm.simpanSpPphLamaFromPanel(kar);
-  assert('masuk Januari menghapus saldo pindahan', !kar.pph_ytd_awal || !kar.pph_ytd_awal['2026']);
-  ids['sp-masuk-f'].value = '2026-03-10';
+  pxForm.fillSpPphLamaFields(jan);
+  assert('masuk Januari tahun ini: pertanyaan tampil', !ids['sp-pph-lama-tanya'].classList.contains('u-hidden'));
+  assert('A1 Januari yang sudah ada tetap terbuka', !ids['sp-pph-lama-grid'].classList.contains('u-hidden'));
+  pxForm.simpanSpPphLamaFromPanel(jan);
+  assertEq('simpan profil tidak menghapus A1 Januari', jan.pph_ytd_awal[thKey].bruto, 4_000_000);
+  assertEq('PPh Januari tetap', jan.pph_ytd_awal[thKey].pph, 60_000);
+
+  const lama = { nik: 'K-LAMA', masuk: th + '-01-02', tipe_kerja: 'tetap' };
+  pxForm.setPphYtdAwal(lama, th, 15_000_000, 300_000, 1, 0, false);
+  ids['sp-masuk-f'].value = th + '-01-02';
+  pxForm.fillSpPphLamaFields(lama);
+  pxForm.simpanSpPphLamaFromPanel(lama);
+  assertEq('saldo migrasi tanpa sumber tidak terhapus', lama.pph_ytd_awal[thKey].bruto, 15_000_000);
+  assertEq('PPh migrasi tanpa sumber tetap', lama.pph_ytd_awal[thKey].pph, 300_000);
+  assert('sumber kosong tetap kosong', !lama.pph_ytd_awal[thKey].sumber);
+
+  const dulu = { nik: 'K-DULU', masuk: (th - 3) + '-05-01', tipe_kerja: 'tetap' };
+  pxForm.setPphYtdAwal(dulu, th - 3, 9_000_000, 100_000, 4, 0, false, 'pt_lama');
+  ids['sp-masuk-f'].value = (th - 3) + '-05-01';
+  pxForm.fillSpPphLamaFields(dulu);
+  assert('masuk tahun lalu: pertanyaan disembunyikan', ids['sp-pph-lama-tanya'].classList.contains('u-hidden'));
+  assert('saldo tahun lalu tetap kelihatan', !ids['sp-pph-lama-grid'].classList.contains('u-hidden'));
+  pxForm.simpanSpPphLamaFromPanel(dulu);
+  assertEq('simpan profil tidak menghapus saldo tahun lalu', dulu.pph_ytd_awal[String(th - 3)].bruto, 9_000_000);
+
+  const nt = { nik: 'NT', masuk: th + '-03-10', tipe_kerja: 'tidak_tetap' };
+  pxForm.setPphYtdAwal(nt, th, 16_000_000, 400_000, 2, 0, false, 'pt_lama');
+  ids['sp-masuk-f'].value = th + '-03-10';
   ids['sp-tipe-kerja-f'].value = 'tidak_tetap';
-  pxForm.fillSpPphLamaFields({ nik: 'NT', masuk: '2026-03-10', tipe_kerja: 'tidak_tetap' });
-  assert('tidak tetap: pertanyaan disembunyikan', ids['sp-pph-lama-wrap'].classList.contains('u-hidden'));
-  const man = { nik: 'K-MAN', masuk: '2026-02-01', tipe_kerja: 'tetap' };
-  pxForm.setPphYtdAwal(man, 2026, 8000000, 200000, 4, 0, false, 'manual');
-  ids['sp-masuk-f'].value = '2026-02-01';
+  pxForm.fillSpPphLamaFields(nt);
+  assert('tidak tetap: pertanyaan disembunyikan', ids['sp-pph-lama-tanya'].classList.contains('u-hidden'));
+  pxForm.simpanSpPphLamaFromPanel(nt);
+  assertEq('salah ubah ke tidak tetap tidak menghapus A1', nt.pph_ytd_awal[thKey].bruto, 16_000_000);
+  assertEq('PPh tidak tetap tetap', nt.pph_ytd_awal[thKey].pph, 400_000);
+
+  const kosong = { nik: 'K-KOSONG', masuk: (th - 1) + '-04-01', tipe_kerja: 'tetap', pph_ytd_awal: {} };
+  kosong.pph_ytd_awal[String(th - 1)] = { bruto: 2_000_000, pph: 40_000, sumber: 'pt_lama' };
+  ids['sp-masuk-f'].value = '';
+  ids['sp-tipe-kerja-f'].value = 'tetap';
+  ids['sp-pph-lama-bruto'].value = '';
+  ids['sp-pph-lama-pph'].value = '';
+  ids['sp-pph-lama-iuran'].value = '';
+  ids['sp-pph-lama-wrap'].classList.add('u-hidden');
+  pxForm.simpanSpPphLamaFromPanel(kosong);
+  assertEq('bagian tersembunyi tidak mengubah saldo', kosong.pph_ytd_awal[String(th - 1)].bruto, 2_000_000);
+
+  const man = { nik: 'K-MAN', masuk: th + '-02-01', tipe_kerja: 'tetap' };
+  pxForm.setPphYtdAwal(man, th, 8000000, 200000, 4, 0, false, 'manual');
+  ids['sp-masuk-f'].value = th + '-02-01';
   ids['sp-tipe-kerja-f'].value = 'tetap';
   pxForm.fillSpPphLamaFields(man);
   assert('payroll manual: angka tetap terlihat', !ids['sp-pph-lama-grid'].classList.contains('u-hidden'));
   assert('payroll manual: pertanyaan karyawan baru disembunyikan', ids['sp-pph-lama-tanya'].classList.contains('u-hidden'));
   pxForm.simpanSpPphLamaFromPanel(man);
-  assertEq('payroll manual tidak berubah jadi A1', man.pph_ytd_awal['2026'].sumber, 'manual');
+  assertEq('payroll manual tidak berubah jadi A1', man.pph_ytd_awal[thKey].sumber, 'manual');
+  assertEq('payroll manual bruto tetap', man.pph_ytd_awal[thKey].bruto, 8000000);
 }
 
 console.log('pph-pt-lama.test.mjs: all passed');
