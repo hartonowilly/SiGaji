@@ -640,9 +640,11 @@ function detailCuti(nik,yr,tracking){
       if(it.hitung==='tidak'){
         ket.push(!it.hariKerja
           ?'tidak potong kuota (jatuh di hari libur/akhir pekan)'
-          :(String(it.tgl)>=cutiBersamaTidakPotongSejak()
-            ?'tidak potong kuota (sejak 28 Oktober 2026 cuti bersama tidak mengurangi jatah)'
-            :'tidak potong kuota (setelan cuti bersama dimatikan)'));
+          :(masterCuti&&masterCuti.cbPotong===false
+            ?'tidak potong kuota (setelan cuti bersama dimatikan)'
+            :(String(it.tgl)>=cutiBersamaTidakPotongSejak()
+              ?'tidak potong kuota (sejak 28 Oktober 2026 cuti bersama tidak mengurangi jatah)'
+              :'tidak potong kuota (setelan cuti bersama dimatikan)')));
       }else if(it.cutiBersama&&it.diAbsensi){
         ket.push('diabsen "C" juga — dihitung sekali');
       }else if(it.hitung==='manual'&&it.cutiBersama){

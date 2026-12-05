@@ -275,4 +275,21 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
   assertEq('lihat 2027 tidak mengubah sisa 2026', px27.karyawan[0].cuti_sisa_tahun['2026'], sisa26);
 }
 
+{
+  const pxOff = loadPayrollCore({
+    perusahaan: { hariKerja: 6 },
+    masterCuti: { cbPotong: false, kuota: 12, carryover: 'no' },
+    hariLibur: [{ tgl: '2027-01-04', nama: 'Cuti Bersama 2027', tipe: 'cuti-bersama' }],
+    absensi: { K1: { '2027-01-04': 'cuti' } },
+    karyawan: [{ nik: 'K1', nama: 'Sari', masuk: '2020-01-01' }],
+    periodes: [],
+  });
+  const rOff = pxOff.rincianCutiTahun('K1', 2027);
+  const janOff = rOff.items.find((it) => it.tgl === '2027-01-04');
+  assertEq('sakelar mati: 2027 tercatat cuti bersama', janOff && janOff.cutiBersama, true);
+  assertEq('sakelar mati: 2027 dihitung cuti pribadi', janOff && janOff.hitung, 'manual');
+  assertEq('sakelar mati: bukan potongan cuti bersama', rOff.cb, 0);
+  assertEq('sakelar mati: terpakai 1', rOff.total, 1);
+}
+
 console.log('\nRincian cuti: semua tes lulus.');

@@ -445,11 +445,19 @@ function getCrossYearTailRanges(payload, yr) {
   return tails;
 }
 
+/** UU 27/2026 Pasal 313 berlaku 28 Oktober 2026. Pasal 118 ayat (6) sejak tanggal ini. */
+function cutiBersamaTidakPotongSejak() {
+  return '2026-10-28';
+}
+
 function isCutiBersamaPotongKuotaTgl(payload, tglIso) {
   const masterCuti = payload.masterCuti || {};
+  // Sakelar mati: perusahaan tidak menerapkan cuti bersama, absen C adalah cuti pribadi.
   if (masterCuti.cbPotong === false) return false;
   const d = parseDateOnly(tglIso);
   if (!d) return false;
+  // Sakelar nyala: hari cuti bersama bukan cuti pribadi, sebelum maupun sesudah 28 Oktober 2026.
+  // Pengurangan jatah sendiri berhenti pada tanggal itu lewat countCutiBersamaYear.
   const lib = (payload.hariLibur || []).find(
     (x) => x && parseDateOnly(x.tgl) === d && x.tipe === 'cuti-bersama'
   );
@@ -510,6 +518,7 @@ function countCutiBersamaYear(payload, yr, nik) {
     if (!l || l.tipe !== 'cuti-bersama') return false;
     const t = parseDateOnly(l.tgl);
     if (!t || !t.startsWith(y)) return false;
+    if (t >= cutiBersamaTidakPotongSejak()) return false;
     if (!cutiBersamaSetelahMasuk(t, masuk)) return false;
     return !isHariLiburKerjaDow(new Date(t + 'T12:00:00').getDay(), hk);
   }).length;
@@ -528,6 +537,7 @@ function countCutiBersamaTrackingYear(payload, yr, nik) {
     if (!l || l.tipe !== 'cuti-bersama') return false;
     const d = parseDateOnly(l.tgl);
     if (!d || d >= y + '-01-01') return false;
+    if (d >= cutiBersamaTidakPotongSejak()) return false;
     if (!cutiBersamaSetelahMasuk(d, masuk)) return false;
     if (isHariLiburKerjaDow(new Date(d + 'T12:00:00').getDay(), hk)) return false;
     return tails.some((r) => d >= r.start && d <= r.end);
