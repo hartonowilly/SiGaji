@@ -467,6 +467,23 @@ function sigajiKunciSisaCutiDariPeriode(p){
   }
 }
 // Cuti bersama mengurangi kuota (NEW v9). `nik` opsional: skip hari sebelum tgl masuk.
+/** Hari kerja yang tercatat sebagai cuti bersama di kalender libur. */
+function isHariCutiBersamaKerja(tglIso){
+  var d=toIsoDate(tglIso);
+  if(!d)return false;
+  var l=(hariLibur||[]).find(function(x){return toIsoDate(x.tgl)===d&&x.tipe==='cuti-bersama';});
+  if(!l)return false;
+  return !isHariLiburKerja(new Date(d+'T12:00:00').getDay());
+}
+/** UU 27/2026 Pasal 313: berlaku sejak diundangkan. Pasal 118 ayat (6) mulai tanggal ini. */
+function cutiBersamaTidakPotongSejak(){return '2026-10-28';}
+/** Memotong jatah hanya sebelum 28 Oktober 2026, dan hanya bila sakelar Master nyala. */
+function cutiBersamaTanggalMemotongKuota(tglIso){
+  if(typeof masterCuti==='undefined'||!masterCuti||masterCuti.cbPotong===false)return false;
+  var d=toIsoDate(tglIso);
+  if(!d||d>=cutiBersamaTidakPotongSejak())return false;
+  return isHariCutiBersamaKerja(d);
+}
 function countCutiBersama(yr,nik,sampaiIso){
   if(!masterCuti.cbPotong)return 0;
   const y=String(yr);
@@ -477,7 +494,7 @@ function countCutiBersama(yr,nik,sampaiIso){
     if(!t||!t.startsWith(y))return false;
     if(sampai&&t>sampai)return false;
     if(!cutiDalamMasaKerja(t,nik))return false;
-    return !isHariLiburKerja(new Date(t+'T12:00:00').getDay());
+    return cutiBersamaTanggalMemotongKuota(t);
   }).length;
 }
 /** Cuti bersama di tahun `yr` plus hari libur cuti-bersama di tahun sebelumnya yang jatuh dalam periode gaji (penyilang tahun). */
@@ -493,20 +510,20 @@ function countCutiBersamaUntukTahunDanPeriode(yr,periode,nik){
     var t=toIsoDate(l.tgl);
     if(!t||t<s||t>e)return false;
     if(t.startsWith(y))return false;
+    if(!cutiBersamaTanggalMemotongKuota(t))return false;
     if(!(t<y+'-01-01'))return false;
     if(!cutiDalamMasaKerja(t,nik))return false;
-    return !isHariLiburKerja(new Date(t+'T12:00:00').getDay());
+    return true;
   }).length;
   return n+extra;
 }
-/** Tanggal ini memotong kuota lewat master cuti bersama (sama aturan dengan countCutiBersama per hari). */
+/** Supaya absensi "C" di hari cuti bersama tidak dihitung lagi sebagai cuti pribadi.
+ *  Sebelum 28 Oktober 2026 itu sama dengan hari yang memotong jatah. Sejak tanggal itu hari itu tetap bukan cuti pribadi, tetapi jatah tidak berkurang. */
 function isCutiBersamaPotongKuotaTgl(tglIso){
-  if(!tglIso||!masterCuti.cbPotong)return false;
   var d=toIsoDate(tglIso);
   if(!d)return false;
-  var l=hariLibur.find(function(x){return toIsoDate(x.tgl)===d&&x.tipe==='cuti-bersama';});
-  if(!l)return false;
-  return !isHariLiburKerja(new Date(d+'T12:00:00').getDay());
+  if(d>=cutiBersamaTidakPotongSejak())return isHariCutiBersamaKerja(d);
+  return cutiBersamaTanggalMemotongKuota(d);
 }
 /** Cuti dari absensi yang memakai kuota (hari cuti bersama di absen sebagai C tidak dihitung ganda). */
 /** Karyawan per NIK (= karyawan.find pertama) tanpa memindai seluruh daftar tiap panggilan. */
@@ -625,8 +642,8 @@ function countCutiBersamaTrackingYear(yr,nik){
     if(l.tipe!=='cuti-bersama')return false;
     const d=toIsoDate(l.tgl);
     if(!d||d>=y+'-01-01')return false;
+    if(!cutiBersamaTanggalMemotongKuota(d))return false;
     if(!cutiDalamMasaKerja(d,nik))return false;
-    if(isHariLiburKerja(new Date(d+'T12:00:00').getDay()))return false;
     return tails.some(function(r){return d>=r.start&&d<=r.end;});
   }).length;
   return n+extra;
@@ -672,7 +689,6 @@ const cutiTerpakai=(nik,yr)=>cutiManual(nik,yr)+countCutiBersama(yr,nik);
 function rincianCutiTahun(nik,yr,opts){
   opts=opts||{};
   const y=String(yr);
-  const cbPotong=!!masterCuti.cbPotong;
   const tails=opts.tracking?getCrossYearTailRanges(yr):[];
   const dalamLingkup=function(d){
     if(!d)return false;
@@ -718,7 +734,8 @@ function rincianCutiTahun(nik,yr,opts){
   items.forEach(function(it){
     // Cuti bersama yang jatuh di hari kerja dipotong dari kuota lewat master hari libur,
     // jadi tanggal itu tidak boleh dihitung ulang sebagai cuti manual walau diabsen "C".
-    if(it.cutiBersama&&cbPotong&&it.hariKerja){it.hitung='cuti_bersama';cb++;}
+    if(it.cutiBersama&&it.hariKerja&&cutiBersamaTanggalMemotongKuota(it.tgl)){it.hitung='cuti_bersama';cb++;}
+    else if(it.cutiBersama&&it.hariKerja&&isCutiBersamaPotongKuotaTgl(it.tgl)){it.hitung='tidak';}
     else if(it.diAbsensi){it.hitung='manual';manual++;}
   });
   return{items:items,manual:manual,cb:cb,total:manual+cb};
