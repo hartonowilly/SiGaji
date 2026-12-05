@@ -406,6 +406,7 @@ function fillSpPphLamaFields(k){
   if(srcEl){
     srcEl.dataset.asli=(s.sumber==='manual'||s.sumber==='pt_lama')?s.sumber:'';
     srcEl.dataset.ada=(s.bruto>0||s.pph>0||s.iuran_jht_jp>0)?'1':'';
+    srcEl.dataset.tersimpan=(s.tidak_ada||s.bruto>0||s.pph>0||s.iuran_jht_jp>0)?'1':'';
     srcEl.value=(s.sumber==='manual'||s.sumber==='pt_lama')?s.sumber:'pt_lama';
   }
   var ada=s.bruto>0||s.pph>0||s.iuran_jht_jp>0;
@@ -444,7 +445,10 @@ function fillSpPphLamaHint(ev){
     return;
   }
   if(mode==='nanti'||!mode){
-    hint.textContent='Bukti potong belum disimpan. Tanda PPh PT lama tetap ada sampai A1 diisi, atau sampai dipilih belum kerja di perusahaan lain.';
+    var srcEl=document.getElementById('sp-pph-lama-sumber');
+    hint.textContent=srcEl&&srcEl.dataset.tersimpan==='1'
+      ?'Pilihan ini tidak mengubah saldo yang sudah tersimpan.'
+      :'Bukti potong belum disimpan. Tanda PPh PT lama tetap ada sampai A1 diisi, atau sampai dipilih belum kerja di perusahaan lain.';
     return;
   }
   var sd=parseInt((sdEl||{}).value,10)||0;
@@ -500,7 +504,6 @@ function simpanSpPphLamaFromPanel(k){
     setPphYtdAwal(k,thn,angka.b,angka.p,sd||(ctx.mm>=2?ctx.mm-1:undefined),angka.iuran,false,sumberA1);
     return;
   }
-  setPphYtdAwal(k,thn,0,0,0,0,false);
 }
 if(typeof window!=='undefined'){
   window.renderMigrasiPphSaldo=renderMigrasiPphSaldo;
