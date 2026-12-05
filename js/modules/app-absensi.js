@@ -641,10 +641,10 @@ function detailCuti(nik,yr,tracking){
         ket.push(!it.hariKerja
           ?'tidak potong kuota (jatuh di hari libur/akhir pekan)'
           :(masterCuti&&masterCuti.cbPotong===false
-            ?'tidak potong kuota (setelan cuti bersama dimatikan)'
+            ?'tidak potong kuota (perusahaan tetap masuk kerja)'
             :(String(it.tgl)>=cutiBersamaTidakPotongSejak()
               ?'tidak potong kuota (sejak 28 Oktober 2026 cuti bersama tidak mengurangi jatah)'
-              :'tidak potong kuota (setelan cuti bersama dimatikan)')));
+              :'tidak potong kuota (perusahaan tetap masuk kerja)')));
       }else if(it.cutiBersama&&it.diAbsensi){
         ket.push('diabsen "C" juga — dihitung sekali');
       }else if(it.hitung==='manual'&&it.cutiBersama){
@@ -660,7 +660,7 @@ function detailCuti(nik,yr,tracking){
     h+='<div class="text-muted font-12 p-md">Belum ada cuti tercatat di '+String(tahun)+'.</div>';
   }
   if(bawa>0)h+='<div class="font-10 text-muted mt-xs">Kuota termasuk <strong>'+String(bawa)+' hari</strong> sisa tahun '+(tahun-1)+' (Carry Over).</div>';
-  if(!masterCuti.cbPotong)h+='<div class="font-10 text-muted mt-xs">Setelan: cuti bersama tidak otomatis memotong kuota (Master &rarr; Setting Cuti).</div>';
+  if(!masterCuti.cbPotong)h+='<div class="font-10 text-muted mt-xs">Setelan: perusahaan tetap masuk kerja pada hari cuti bersama. Absen C di hari itu dihitung cuti pribadi (Master &rarr; Setting Cuti).</div>';
   var tEl=document.getElementById('m-cuti-t');
   if(tEl)tEl.textContent='Saldo Cuti '+String(tahun)+' — '+(k.nama||nik);
   var cEl=document.getElementById('m-cuti-c');

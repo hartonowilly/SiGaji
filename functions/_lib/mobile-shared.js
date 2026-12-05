@@ -56,7 +56,7 @@ export function payloadWorksSaturday(payload, assignedSaturday) {
   return hk === 6;
 }
 
-export function enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday) {
+export function enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday, opts) {
   const hk = (payload && payload.perusahaan && payload.perusahaan.hariKerja) || 6;
   const hariLibur = (payload && payload.hariLibur) || [];
   const hlMap = {};
@@ -76,10 +76,15 @@ export function enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday) {
       cur = addDaysIso(cur, 1);
       continue;
     }
-    // Semua tipe di kalender libur (nasional, perusahaan, libnas, cuti-bersama).
+    // Libur nasional, perusahaan, dan libnas selalu dilewati.
+    // cuti-bersama ikut dilewati, kecuali pengajuan cuti mengirim cutiBersamaHariKerja
+    // (sakelar mati: perusahaan tetap masuk, hari itu hari kerja biasa).
     if (Object.prototype.hasOwnProperty.call(hlMap, cur)) {
-      cur = addDaysIso(cur, 1);
-      continue;
+      const anggapKerja = opts && opts.cutiBersamaHariKerja && hlMap[cur] === 'cuti-bersama';
+      if (!anggapKerja) {
+        cur = addDaysIso(cur, 1);
+        continue;
+      }
     }
     out.push(cur);
     cur = addDaysIso(cur, 1);
@@ -87,8 +92,15 @@ export function enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday) {
   return out;
 }
 
+function leaveWorkDateOpts(payload) {
+  if (payload && payload.masterCuti && payload.masterCuti.cbPotong === false) {
+    return { cutiBersamaHariKerja: true };
+  }
+  return undefined;
+}
+
 export function applyLeaveToPayload(payload, nik, dateFrom, dateTo, absensiStatus, worksSaturday) {
-  const dates = enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday);
+  const dates = enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday, leaveWorkDateOpts(payload));
   if (!payload.absensi) payload.absensi = {};
   if (!payload.absensi[nik]) payload.absensi[nik] = {};
   dates.forEach((d) => {
@@ -324,6 +336,8 @@ export async function syncAlphaFromMobileAttendance(sb, tenant, payload, dateFro
     if (!mobileNiks.has(nik)) continue;
     const masuk = k.masuk ? String(k.masuk).substring(0, 10) : '';
     const stop = k.tgl_berhenti ? String(k.tgl_berhenti).substring(0, 10) : '';
+    // Tetap tanpa cutiBersamaHariKerja. Opsi itu hanya untuk pengajuan cuti.
+    // Dipakai di sini, karyawan bisa tercatat alpha pada hari cuti bersama.
     const dates = enumerateWorkDates(payload, dateFrom, end, satOk);
     if (!absensi[nik]) absensi[nik] = {};
     for (const d of dates) {
@@ -547,12 +561,12 @@ function countCutiBersamaTrackingYear(payload, yr, nik) {
 
 /** Hari kerja dalam rentang yang akan diisi status cuti (sama aturan pengajuan). */
 export function countLeaveWorkDays(payload, dateFrom, dateTo, worksSaturday) {
-  return enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday).length;
+  return enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday, leaveWorkDateOpts(payload)).length;
 }
 
 function countLeaveWorkDaysInYear(payload, dateFrom, dateTo, worksSaturday, yr) {
   const y = String(yr);
-  return enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday).filter((d) =>
+  return enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday, leaveWorkDateOpts(payload)).filter((d) =>
     d.startsWith(y)
   ).length;
 }
