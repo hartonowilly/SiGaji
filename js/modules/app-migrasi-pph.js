@@ -314,7 +314,8 @@ function spPphLamaKonteks(){
   var my=parseInt(masuk.slice(0,4),10)||0;
   var tipeEl=document.getElementById('sp-tipe-kerja-f');
   var tetap=!(tipeEl&&tipeEl.value==='tidak_tetap');
-  return{masuk:masuk,thn:thn,mm:mm,my:my,tetap:tetap,tanya:tetap&&my===thn&&mm>=2&&mm<=12};
+  var tahunIni=new Date().getFullYear();
+  return{masuk:masuk,thn:thn,mm:mm,my:my,tetap:tetap,tahunIni:tahunIni,tanya:tetap&&my===tahunIni&&mm>=1&&mm<=12};
 }
 function spPphLamaSetSdOtomatis(paksa){
   var sdEl=document.getElementById('sp-pph-lama-sd');
@@ -337,22 +338,33 @@ function syncSpPphLamaPanel(){
   var grid=document.getElementById('sp-pph-lama-grid');
   var note=document.getElementById('sp-pph-lama-manual-note');
   var lead=document.getElementById('sp-pph-lama-lead');
-  if(!ctx.tanya&&!manual){
+  if(!ctx.tanya&&!ada){
     wrap.classList.add('u-hidden');
     return;
   }
   wrap.classList.remove('u-hidden');
-  if(manual){
+  if(manual||!ctx.tanya){
     if(tanyaEl)tanyaEl.classList.add('u-hidden');
-    if(note)note.classList.remove('u-hidden');
+    if(note){
+      if(manual)note.classList.remove('u-hidden');
+      else note.classList.add('u-hidden');
+    }
     if(grid)grid.classList.remove('u-hidden');
-    if(lead)lead.textContent='Angka payroll manual perusahaan ini sebelum SiGaji. Dipakai rekonsiliasi Desember. Bulan kerja pajak tetap dihitung dari tanggal masuk.';
+    if(lead){
+      lead.textContent=manual
+        ?'Angka payroll manual perusahaan ini sebelum SiGaji. Dipakai rekonsiliasi Desember. Bulan kerja pajak tetap dihitung dari tanggal masuk.'
+        :'Saldo tahun '+ctx.thn+' tetap tersimpan. Simpan profil tidak menghapus bukti potong ini.';
+    }
     return;
   }
   if(note)note.classList.add('u-hidden');
   if(tanyaEl)tanyaEl.classList.remove('u-hidden');
   var namaBln=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
-  if(lead)lead.textContent='Masuk '+(namaBln[ctx.mm]||'')+' '+ctx.thn+'. Sampai November potongan tetap dari gaji bulan ini. Desember menggabungkan bukti potong perusahaan lama hanya jika angkanya diisi.';
+  if(lead){
+    lead.textContent=ctx.mm===1
+      ?'Masuk Januari '+ctx.thn+'. Kalau sebelum tanggal masuk ada penghasilan di perusahaan lain, pilih bukti potong A1.'
+      :'Masuk '+(namaBln[ctx.mm]||'')+' '+ctx.thn+'. Sampai November potongan tetap dari gaji bulan ini. Desember menggabungkan bukti potong perusahaan lama hanya jika angkanya diisi.';
+  }
   if(grid)grid.classList.toggle('u-hidden',spPphLamaModeValue()!=='a1');
 }
 function onSpPphLamaMode(){
@@ -391,7 +403,11 @@ function fillSpPphLamaFields(k){
   if(iEl)iEl.value=s.iuran_jht_jp?fmtN(s.iuran_jht_jp):'';
   if(cEl)cEl.checked=!!s.tidak_ada;
   var srcEl=document.getElementById('sp-pph-lama-sumber');
-  if(srcEl)srcEl.value=(s.sumber==='manual'||s.sumber==='pt_lama')?s.sumber:'pt_lama';
+  if(srcEl){
+    srcEl.dataset.asli=(s.sumber==='manual'||s.sumber==='pt_lama')?s.sumber:'';
+    srcEl.dataset.ada=(s.bruto>0||s.pph>0||s.iuran_jht_jp>0)?'1':'';
+    srcEl.value=(s.sumber==='manual'||s.sumber==='pt_lama')?s.sumber:'pt_lama';
+  }
   var ada=s.bruto>0||s.pph>0||s.iuran_jht_jp>0;
   if(s.tidak_ada)spPphLamaSetMode('tidak');
   else if(ada&&s.sumber==='manual')spPphLamaSetMode('');
@@ -434,7 +450,9 @@ function fillSpPphLamaHint(ev){
   var sd=parseInt((sdEl||{}).value,10)||0;
   var namaBln=['','Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   if(!(b>0||p>0||iuran>0)){
-    hint.textContent='Isi bruto, PPh yang sudah dipotong, dan iuran JHT+JP dari bukti potong A1. S/d bulan mengikuti bulan sebelum tanggal masuk.';
+    hint.textContent=ctx.mm===1
+      ?'Isi bruto, PPh yang sudah dipotong, dan iuran JHT+JP dari bukti potong A1. S/d bulan boleh dikosongkan agar gaji Januari di sini tetap dihitung.'
+      :'Isi bruto, PPh yang sudah dipotong, dan iuran JHT+JP dari bukti potong A1. S/d bulan mengikuti bulan sebelum tanggal masuk.';
     return;
   }
   if(ctx.my===ctx.thn&&sd>=ctx.mm&&ctx.mm>=1){
@@ -451,14 +469,20 @@ function simpanSpPphLamaFromPanel(k){
   var thn=ctx.thn;
   var angka=spPphLamaAngka();
   var sumber=(document.getElementById('sp-pph-lama-sumber')||{}).value||'';
-  if(wrap.classList.contains('u-hidden')){
-    if(sumber==='manual')return;
-    if(!ctx.tetap||(ctx.masuk&&ctx.my===thn&&ctx.mm===1))setPphYtdAwal(k,thn,0,0,0,0,false);
+  if(wrap.classList.contains('u-hidden'))return;
+  var tanyaEl=document.getElementById('sp-pph-lama-tanya');
+  var tanyaTampil=!!(tanyaEl&&!tanyaEl.classList.contains('u-hidden'));
+  var sd=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
+  var srcEl=document.getElementById('sp-pph-lama-sumber');
+  var sumberAsli=srcEl&&typeof srcEl.dataset.asli==='string'?srcEl.dataset.asli:sumber;
+  if(!tanyaTampil){
+    if(!(angka.b>0||angka.p>0||angka.iuran>0))return;
+    var simpanSumber=sumberAsli==='manual'?'manual':(sumberAsli==='pt_lama'?'pt_lama':undefined);
+    setPphYtdAwal(k,thn,angka.b,angka.p,sd||undefined,angka.iuran,false,simpanSumber);
     return;
   }
-  if(sumber==='manual'&&(angka.b>0||angka.p>0||angka.iuran>0)){
-    var sdM=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
-    setPphYtdAwal(k,thn,angka.b,angka.p,sdM||undefined,angka.iuran,false,'manual');
+  if(sumberAsli==='manual'&&(angka.b>0||angka.p>0||angka.iuran>0)){
+    setPphYtdAwal(k,thn,angka.b,angka.p,sd||undefined,angka.iuran,false,'manual');
     return;
   }
   var mode=spPphLamaModeValue();
@@ -467,12 +491,13 @@ function simpanSpPphLamaFromPanel(k){
     return;
   }
   if(mode==='a1'){
-    var sd=parseInt((document.getElementById('sp-pph-lama-sd')||{}).value,10)||0;
     if(!(angka.b>0||angka.p>0||angka.iuran>0)){
       setPphYtdAwal(k,thn,0,0,0,0,false);
       return;
     }
-    setPphYtdAwal(k,thn,angka.b,angka.p,sd||(ctx.mm>=2?ctx.mm-1:undefined),angka.iuran,false,'pt_lama');
+    var sumberA1=sumberAsli==='pt_lama'||sumberAsli==='manual'||!(srcEl&&srcEl.dataset.ada==='1')?'pt_lama':undefined;
+    if(sumberAsli==='manual')sumberA1='manual';
+    setPphYtdAwal(k,thn,angka.b,angka.p,sd||(ctx.mm>=2?ctx.mm-1:undefined),angka.iuran,false,sumberA1);
     return;
   }
   setPphYtdAwal(k,thn,0,0,0,0,false);
