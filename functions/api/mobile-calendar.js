@@ -68,6 +68,8 @@ export async function onRequestPost({ request, env }) {
       }
       const payload = await loadCloudPayload(sb, tenant);
       const worksSaturday = body.works_saturday === true;
+      // Kalender absensi, bukan pengajuan cuti. Jangan kirim cutiBersamaHariKerja:
+      // hari cuti bersama bisa ikut tercatat sebagai hari yang harus diisi alpha.
       const dates = enumerateWorkDates(payload, dateFrom, dateTo, worksSaturday);
       return jsonResponse(200, { ok: true, dates, count: dates.length }, request);
     }

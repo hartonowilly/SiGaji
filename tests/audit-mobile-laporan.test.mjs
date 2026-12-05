@@ -20,7 +20,7 @@ const tmpMob = path.join(os.tmpdir(), 'sigaji-mobile-shared-' + process.pid + '.
     .replace(/export \{ loadCloudPayload, saveCloudPayload \};/, '');
   fs.writeFileSync(tmpMob, src);
 }
-const { enumerateWorkDates, payloadWorksSaturday, computeCutiBalanceForYear } = await import(
+const { enumerateWorkDates, payloadWorksSaturday, computeCutiBalanceForYear, countLeaveWorkDays, applyLeaveToPayload } = await import(
   pathToFileURL(tmpMob).href
 );
 fs.unlinkSync(tmpMob);
@@ -238,6 +238,71 @@ const bpjsOff = {
   assertEq('portal sakelar mati: cuti bersama 0', off.cuti_bersama, 0);
   assertEq('portal sakelar mati: 2027 cuti pribadi 1', off.cuti_dari_absensi, 1);
   assertEq('portal sakelar mati: terpakai 1', off.terpakai, 1);
+}
+
+{
+  const libur = [
+    { tgl: '2026-12-25', tipe: 'nasional', nama: 'Natal' },
+    { tgl: '2026-12-26', tipe: 'cuti-bersama', nama: 'Cuti Bersama Natal' },
+  ];
+  const base = {
+    perusahaan: { hariKerja: 6 },
+    karyawan: [{ nik: 'P2', nama: 'Sari', masuk: '2020-01-01' }],
+    hariLibur: libur,
+    absensi: {},
+    periodes: [],
+  };
+  const mati = Object.assign({}, base, {
+    masterCuti: { kuota: 12, cbPotong: false, hakBaru: 'langsung', carryover: 'no' },
+  });
+  const nyala = Object.assign({}, base, {
+    masterCuti: { kuota: 12, cbPotong: true, hakBaru: 'langsung', carryover: 'no' },
+  });
+  const sat = payloadWorksSaturday(mati, false);
+  assertEq(
+    'sakelar mati: pengajuan 26-28 dua hari',
+    countLeaveWorkDays(mati, '2026-12-26', '2026-12-28', sat),
+    2
+  );
+  assertEq(
+    'sakelar nyala: pengajuan 26-28 satu hari',
+    countLeaveWorkDays(nyala, '2026-12-26', '2026-12-28', sat),
+    1
+  );
+  assertEq(
+    'sakelar mati: libur nasional tetap dilewati',
+    enumerateWorkDates(mati, '2026-12-25', '2026-12-28', sat, { cutiBersamaHariKerja: true }).join(','),
+    '2026-12-26,2026-12-28'
+  );
+  const ditulis = applyLeaveToPayload(mati, 'P2', '2026-12-26', '2026-12-28', 'cuti', sat);
+  assertEq('sakelar mati: absen tertulis 26 dan 28', ditulis.join(','), '2026-12-26,2026-12-28');
+  assertEq('sakelar mati: status 26', mati.absensi.P2['2026-12-26'], 'cuti');
+  assertEq('sakelar mati: status 28', mati.absensi.P2['2026-12-28'], 'cuti');
+  const nyalaPayload = {
+    perusahaan: nyala.perusahaan,
+    masterCuti: nyala.masterCuti,
+    karyawan: nyala.karyawan,
+    hariLibur: libur,
+    absensi: {},
+    periodes: [],
+  };
+  applyLeaveToPayload(nyalaPayload, 'P2', '2026-12-26', '2026-12-28', 'cuti', sat);
+  function bandingSisa(nama, payload) {
+    const bal = computeCutiBalanceForYear(payload, 'P2', 2026, 0);
+    const px = loadPayrollCore({
+      perusahaan: payload.perusahaan,
+      masterCuti: payload.masterCuti,
+      karyawan: payload.karyawan,
+      hariLibur: payload.hariLibur,
+      absensi: payload.absensi,
+      periodes: [],
+    });
+    const r = px.rincianCutiTahun('P2', 2026);
+    assertEq(nama + ' terpakai = rincian', bal.terpakai, r.total);
+    assertEq(nama + ' sisa = kuota - rincian', bal.sisa, bal.kuota - r.total);
+  }
+  bandingSisa('sakelar mati', mati);
+  bandingSisa('sakelar nyala', nyalaPayload);
 }
 
 console.log('\nAudit mobile/laporan: semua tes lulus.');
