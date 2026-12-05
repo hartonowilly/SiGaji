@@ -201,4 +201,43 @@ const bpjsOff = {
   assertEq('mobile saldo tersimpan: 12 + 2', bal.kuota, 14);
 }
 
+{
+  const payload = {
+    perusahaan: { hariKerja: 6 },
+    masterCuti: { kuota: 12, cbPotong: true, hakBaru: 'langsung', carryover: 'no' },
+    karyawan: [{ nik: 'P1', masuk: '2020-01-01' }],
+    hariLibur: [
+      { tgl: '2026-03-20', tipe: 'cuti-bersama', nama: 'Lebaran' },
+      { tgl: '2026-12-24', tipe: 'cuti-bersama', nama: 'Natal' },
+      { tgl: '2027-01-04', tipe: 'cuti-bersama', nama: '2027' },
+    ],
+    absensi: { P1: { '2026-12-24': 'cuti', '2027-01-04': 'cuti' } },
+    periodes: [{ start: '2026-12-21', end: '2027-01-20' }],
+  };
+  const b26 = computeCutiBalanceForYear(payload, 'P1', 2026, 0);
+  assertEq('portal 2026 hanya memotong Maret', b26.cuti_bersama, 1);
+  assertEq('portal 2026 Natal bukan cuti pribadi', b26.cuti_dari_absensi, 0);
+  assertEq('portal 2026 terpakai 1', b26.terpakai, 1);
+  const b27 = computeCutiBalanceForYear(payload, 'P1', 2027, 0);
+  assertEq('portal 2027 tidak memotong cuti bersama', b27.cuti_bersama, 0);
+  assertEq('portal 2027 absen C bukan cuti pribadi', b27.cuti_dari_absensi, 0);
+  assertEq('portal 2027 sisa 12', b27.sisa, 12);
+  const off = computeCutiBalanceForYear(
+    {
+      perusahaan: { hariKerja: 6 },
+      masterCuti: { kuota: 12, cbPotong: false, hakBaru: 'langsung', carryover: 'no' },
+      karyawan: [{ nik: 'P1', masuk: '2020-01-01' }],
+      hariLibur: [{ tgl: '2027-01-04', tipe: 'cuti-bersama', nama: '2027' }],
+      absensi: { P1: { '2027-01-04': 'cuti' } },
+      periodes: [],
+    },
+    'P1',
+    2027,
+    0
+  );
+  assertEq('portal sakelar mati: cuti bersama 0', off.cuti_bersama, 0);
+  assertEq('portal sakelar mati: 2027 cuti pribadi 1', off.cuti_dari_absensi, 1);
+  assertEq('portal sakelar mati: terpakai 1', off.terpakai, 1);
+}
+
 console.log('\nAudit mobile/laporan: semua tes lulus.');

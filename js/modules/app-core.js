@@ -518,10 +518,12 @@ function countCutiBersamaUntukTahunDanPeriode(yr,periode,nik){
   return n+extra;
 }
 /** Supaya absensi "C" di hari cuti bersama tidak dihitung lagi sebagai cuti pribadi.
- *  Sebelum 28 Oktober 2026 itu sama dengan hari yang memotong jatah. Sejak tanggal itu hari itu tetap bukan cuti pribadi, tetapi jatah tidak berkurang. */
+ *  Sakelar mati: perusahaan tidak menerapkan cuti bersama, jadi absen C adalah cuti pribadi.
+ *  Sakelar nyala: hari itu bukan cuti pribadi. Sejak 28 Oktober 2026 jatah tetap tidak berkurang. */
 function isCutiBersamaPotongKuotaTgl(tglIso){
   var d=toIsoDate(tglIso);
   if(!d)return false;
+  if(typeof masterCuti==='undefined'||!masterCuti||masterCuti.cbPotong===false)return false;
   if(d>=cutiBersamaTidakPotongSejak())return isHariCutiBersamaKerja(d);
   return cutiBersamaTanggalMemotongKuota(d);
 }
