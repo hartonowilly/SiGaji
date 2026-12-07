@@ -228,16 +228,28 @@ const TER_A=[[5400000,0],[5650000,.0025],[5950000,.005],[6300000,.0075],[6750000
 const TER_B=[[6200000,0],[6500000,.0025],[6850000,.005],[7300000,.0075],[9200000,.01],[10750000,.015],[11250000,.02],[11600000,.025],[12600000,.03],[13600000,.04],[14950000,.05],[16400000,.06],[18450000,.07],[21850000,.08],[26000000,.09],[27700000,.10],[29350000,.11],[31450000,.12],[33950000,.13],[37100000,.14],[41100000,.15],[45800000,.16],[49500000,.17],[53800000,.18],[58500000,.19],[64000000,.20],[71000000,.21],[80000000,.22],[93000000,.23],[109000000,.24],[129000000,.25],[163000000,.26],[211000000,.27],[374000000,.28],[459000000,.29],[555000000,.30],[704000000,.31],[957000000,.32],[1405000000,.33],[Infinity,.34]];
 // Lampiran C: K/3 (72jt)
 const TER_C=[[6600000,0],[6950000,.0025],[7350000,.005],[7800000,.0075],[8850000,.01],[9800000,.0125],[10950000,.015],[11200000,.0175],[12050000,.02],[12950000,.03],[14150000,.04],[15550000,.05],[17050000,.06],[19500000,.07],[22700000,.08],[26600000,.09],[28100000,.10],[30100000,.11],[32600000,.12],[35400000,.13],[38900000,.14],[43000000,.15],[47400000,.16],[51200000,.17],[55800000,.18],[60400000,.19],[66700000,.20],[74500000,.21],[83200000,.22],[95600000,.23],[110000000,.24],[134000000,.25],[169000000,.26],[221000000,.27],[390000000,.28],[463000000,.29],[561000000,.30],[709000000,.31],[965000000,.32],[1419000000,.33],[Infinity,.34]];
-/** Opsi alasan PHK — faktor pengali hanya untuk UP (PP 35/2021). UPMK selalu 1× bila berhak. Resign sukarela: 0. */
+/** UU 27/2026 berlaku 28 Oktober 2026. Sebelum tanggal itu pengali PHK tetap PP 35/2021. */
+function phkPakaiUu27(tglIso){
+  var d=String(tglIso||'').slice(0,10);
+  return d>='2026-10-28';
+}
+/** `f` = pengali UP sebelum 28 Okt 2026 (UPMK selalu 1×). `uu` = pengali UP dan UPMK sejak tanggal itu. */
 const PHK_ALASAN_OPTS=[
   {id:'',lbl:'— Belum dipilih —',f:null,uphOnly:false,manual:false},
-  {id:'resign_30hr',lbl:'Mengundurkan diri — sudah pemberitahuan >=30 hari',f:0,uphOnly:true,manual:false},
-  {id:'resign_belum30',lbl:'Mengundurkan diri — tanpa / belum 30 hari pemberitahuan',f:0,uphOnly:false,manual:false},
-  {id:'pensiun',lbl:'Pensiun',f:1.75,uphOnly:false,manual:false},
-  {id:'meninggal',lbl:'Meninggal dunia (dibayar kepada ahli waris)',f:2,uphOnly:false,manual:false},
-  {id:'phk_1x',lbl:'PHK perusahaan (faktor 1x — contoh: merger, penutupan tanpa rugi)',f:1,uphOnly:false,manual:false},
-  {id:'phk_05x',lbl:'PHK — faktor 0,5x (rugi, efisiensi tertentu, FM tutup, pelanggaran berat)',f:0.5,uphOnly:false,manual:false},
-  {id:'phk_075x',lbl:'PHK — faktor 0,75x (force majeure, perusahaan tetap beroperasi)',f:0.75,uphOnly:false,manual:false},
+  {id:'resign_30hr',lbl:'Mengundurkan diri — sudah pemberitahuan >=30 hari',f:0,uphOnly:true,manual:false,uu:{up:0,upmk:0}},
+  {id:'resign_belum30',lbl:'Mengundurkan diri — tanpa / belum 30 hari pemberitahuan',f:0,uphOnly:false,manual:false,uu:{up:0,upmk:0}},
+  {id:'pensiun',lbl:'Pensiun (Pasal 247)',f:1.75,uphOnly:false,manual:false,uu:{up:2,upmk:1}},
+  {id:'meninggal',lbl:'Meninggal dunia (Pasal 249)',f:2,uphOnly:false,manual:false,uu:{up:2,upmk:1}},
+  {id:'phk_1x',lbl:'PHK — faktor 1× (alasan lama: merger / tutup tanpa rugi)',f:1,uphOnly:false,manual:false,uu:{up:1,upmk:1}},
+  {id:'phk_05x',lbl:'PHK — faktor 0,5× (alasan lama, sebelum 28 Okt 2026)',f:0.5,uphOnly:false,manual:false,uu:{up:1,upmk:1}},
+  {id:'phk_075x',lbl:'PHK — faktor 0,75× (alasan lama, sebelum 28 Okt 2026)',f:0.75,uphOnly:false,manual:false,uu:{up:1,upmk:1}},
+  {id:'phk_rugi',lbl:'Tutup karena rugi 2 tahun berturut-turut (Pasal 237)',f:1,uphOnly:false,manual:false,uu:{up:1,upmk:1}},
+  {id:'phk_fm',lbl:'Force majeure (Pasal 239)',f:1,uphOnly:false,manual:false,uu:{up:1,upmk:1}},
+  {id:'phk_tutup_pemilik',lbl:'Tutup permanen atas keputusan pemilik (Pasal 238)',f:1,uphOnly:false,manual:false,uu:{up:1,upmk:1.5}},
+  {id:'phk_merger',lbl:'Merger, perusahaan tidak menerima pekerja (Pasal 236 ayat 2)',f:1,uphOnly:false,manual:false,uu:{up:2,upmk:1}},
+  {id:'phk_sakit',lbl:'Sakit atau cacat lebih dari 12 bulan (Pasal 246)',f:2,uphOnly:false,manual:false,uu:{up:2,upmk:2}},
+  {id:'phk_pkpu',lbl:'PKPU atau pailit (Pasal 240)',f:1,uphOnly:false,manual:false,uu:{up:1,upmk:1}},
+  {id:'phk_sp3',lbl:'Pelanggaran setelah SP3 (Pasal 244)',f:0.5,uphOnly:false,manual:false,uu:{up:1,upmk:1}},
   {id:'manual',lbl:'Manual — isi UP / UPMK / UPH sendiri',f:null,uphOnly:false,manual:true}
 ];
 function phkOpt(id){return PHK_ALASAN_OPTS.find(function(o){return o.id===id;})||PHK_ALASAN_OPTS[0];}
@@ -266,4 +278,4 @@ window.SIGAJI_CLOUD_ONLY_MODE=true;
 /** Label aplikasi di judul tab, status sistem, dan meta backup. Tanpa nomor versi — versi deploy ada di SIGAJI_BUILD. */
 const SIGAJI_APP_LABEL='SiGaji';
 /** Harus sama dengan ?v= semua js/modules/* di index.html (cache bust deploy). */
-const SIGAJI_MODULES_CACHE='11.7.83';
+const SIGAJI_MODULES_CACHE='11.7.84';

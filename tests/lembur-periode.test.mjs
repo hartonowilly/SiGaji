@@ -64,5 +64,14 @@ const pxLibur = loadPayrollCore({
   lembur: { 'LB-01': [{ tanggal: '2026-03-10', jam: 2 }] },
 });
 assertEq('libur nasional Selasa 2 jam = 120.000', pxLibur.hitungGaji(k, pMaret.nama).lb, 120_000);
+assertEq('1,5 jam hari kerja = 75.000', hitungLb([{ tanggal: '2026-03-03', jam: 1.5 }]), 75_000);
+assertEq('0,5 jam hari kerja = 22.500', hitungLb([{ tanggal: '2026-03-03', jam: 0.5 }]), 22_500);
+const pxJam = loadPayrollCore({ perusahaan: { hariKerja: 6 }, karyawan: [k], lembur: {} });
+assertEq(
+  '5 jam sehari memicu peringatan, tidak mengubah tarif',
+  pxJam.peringatanLemburPasal116([{ tanggal: '2026-03-03', jam: 5 }]).length > 0,
+  true
+);
+assertEq('5 jam tetap dihitung', hitungLb([{ tanggal: '2026-03-03', jam: 5 }]), 285_000);
 
 console.log('\nLembur periode: semua tes lulus.');

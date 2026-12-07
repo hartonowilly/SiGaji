@@ -590,7 +590,26 @@ function masaKerjaBulanSampaiMobile(k, sampaiIso) {
   return Math.max(0, m);
 }
 
+function istirahatPanjangMenimpaTahun(k, yr) {
+  const mulai = parseDateOnly(k && k.istirahat_panjang_mulai);
+  if (!mulai) return false;
+  const dt = new Date(mulai + 'T12:00:00');
+  if (isNaN(dt.getTime())) return false;
+  dt.setDate(dt.getDate() + 29);
+  const selesai =
+    dt.getFullYear() +
+    '-' +
+    String(dt.getMonth() + 1).padStart(2, '0') +
+    '-' +
+    String(dt.getDate()).padStart(2, '0');
+  const y = parseInt(String(yr || ''), 10);
+  if (!y) return false;
+  return parseInt(mulai.slice(0, 4), 10) <= y && parseInt(selesai.slice(0, 4), 10) >= y;
+}
+
 function kuotaCutiDasarMobile(payload, k, yr) {
+  const yCuti = parseInt(String(yr || ''), 10) || new Date().getFullYear();
+  if (k && istirahatPanjangMenimpaTahun(k, yCuti)) return 0;
   const base = Math.max(0, parseInt(String((payload.masterCuti && payload.masterCuti.kuota) || 12), 10) || 12);
   const mode = String((payload.masterCuti && payload.masterCuti.hakBaru) || 'langsung');
   if (!k || mode === 'langsung') return base;

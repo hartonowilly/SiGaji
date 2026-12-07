@@ -305,4 +305,21 @@ const bpjsOff = {
   bandingSisa('sakelar nyala', nyalaPayload);
 }
 
+{
+  const balIp = computeCutiBalanceForYear(
+    {
+      perusahaan: { hariKerja: 6 },
+      masterCuti: { kuota: 12, carryover: 'no', hakBaru: 'langsung' },
+      karyawan: [{ nik: 'IP', masuk: '2018-01-01', istirahat_panjang_mulai: '2026-06-01' }],
+      hariLibur: [],
+      absensi: {},
+      periodes: [],
+    },
+    'IP',
+    2026,
+    0
+  );
+  assertEq('portal istirahat panjang: kuota cuti tahunan 0', balIp.kuota, 0);
+}
+
 console.log('\nAudit mobile/laporan: semua tes lulus.');
