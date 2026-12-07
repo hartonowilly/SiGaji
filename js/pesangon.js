@@ -1,14 +1,26 @@
 /**
- * Modul Pesangon — estimasi hak PHK (UU Cipta Kerja / PP 35 Tahun 2021).
+ * Modul Pesangon — estimasi hak PHK.
+ * Sebelum 28 Oktober 2026: PP 35/2021. Sejak tanggal itu: UU 27/2026.
  * Bukan pengganti saran hukum; periksa PK/PKWT & keadaan konkret.
  */
 (function(){
   function dasarUpahPesangon(k){
     if(!k)return 0;
     var t=(k.tunjangan||[]).filter(function(x){
-      return (x.tipe==='tetap'||x.tipe==='tetap_no_bpjs')&&x.thr_ikut!==false;
+      return x.tipe==='tetap'||x.tipe==='tetap_no_bpjs';
     }).reduce(function(s,x){return s+sigajiRp(x.nilai);},0);
-    return Math.round(sigajiRp(k.gapok)+t);
+    var gapok=sigajiRp(k.gapok);
+    var siklus=typeof normalizeSiklusGaji==='function'?normalizeSiklusGaji(k.siklus_gaji):'bulanan';
+    if(siklus==='harian')gapok=gapok*30;
+    return Math.round(gapok+t);
+  }
+  function faktorPhk(opt,tgl){
+    if(!opt||opt.manual)return {manual:true,up:null,upmk:null};
+    var uu=typeof phkPakaiUu27==='function'&&phkPakaiUu27(tgl);
+    if(uu&&opt.uu)return {manual:false,up:opt.uu.up,upmk:opt.uu.upmk};
+    if(opt.f===0||opt.uphOnly)return {manual:false,up:0,upmk:0};
+    if(opt.f==null)return {manual:false,up:null,upmk:null};
+    return {manual:false,up:opt.f,upmk:1};
   }
   function sisaCutiOtomatis(nik,tglBerhenti){
     if(!nik||!tglBerhenti)return 0;
@@ -43,26 +55,28 @@
     }
     var kaliHari=(typeof perusahaan!=='undefined'&&perusahaan&&perusahaan.hariKerja===5)?21:25;
     var uphCuti=Math.round(dasar/kaliHari*Math.max(0,sisaCuti));
+    var fak=faktorPhk(opt,k.tgl_berhenti);
     var upAuto=0,upmkAuto=0;
     if(opt.manual){
       upAuto=Math.round(sigajiRp(phk.up_manual)||0);
       upmkAuto=Math.round(sigajiRp(phk.upmk_manual)||0);
-    }else if(opt.f===0||opt.uphOnly){
-      upAuto=0;upmkAuto=0;
-    }else if(opt.f!=null){
-      // PP 35/2021: faktor alasan PHK hanya untuk UP (Pasal 40). UPMK (Pasal 41) selalu 1×.
-      upAuto=Math.round(bUp*dasar*opt.f);
-      upmkAuto=Math.round(bUpmk*dasar);
+    }else if(fak.up!=null){
+      upAuto=Math.round(bUp*dasar*fak.up);
+      upmkAuto=Math.round(bUpmk*dasar*fak.upmk);
     }
     var up=(phk.up_manual!==undefined&&phk.up_manual!==null&&String(phk.up_manual).trim()!=='')?Math.round(sigajiRp(phk.up_manual)):upAuto;
     var upmk=(phk.upmk_manual!==undefined&&phk.upmk_manual!==null&&String(phk.upmk_manual).trim()!=='')?Math.round(sigajiRp(phk.upmk_manual)):upmkAuto;
     var uph=(phk.uph_manual!==undefined&&phk.uph_manual!==null&&String(phk.uph_manual).trim()!=='')?Math.round(sigajiRp(phk.uph_manual)):uphCuti;
     uph+=Math.round(sigajiRp(phk.uph_tambahan)||0);
-    var pisah=Math.round(sigajiRp(phk.pisah)||0);
+    var pisahDiisi=phk.pisah!==undefined&&phk.pisah!==null&&String(phk.pisah).trim()!=='';
+    var pisahNominal=pisahDiisi?Math.round(sigajiRp(phk.pisah)||0):0;
+    var pisahEksplisit=!!phk.pisah_diatur||pisahNominal>0;
+    var pisah=pisahEksplisit?pisahNominal:0;
+    if(!pisahEksplisit&&typeof phkPakaiUu27==='function'&&phkPakaiUu27(k.tgl_berhenti)&&opt.id==='resign_30hr')pisah=dasar;
     var total=up+upmk+uph+pisah;
     return{
       ok:true,dasar:dasar,mk:mk,bUp:bUp,bUpmk:bUpmk,up:up,upmk:upmk,uph:uph,pisah:pisah,total:total,
-      sisaCuti:sisaCuti,sisaCutiAuto:sisaAuto,uphCuti:uphCuti,opt:opt,faktor:opt.f
+      sisaCuti:sisaCuti,sisaCutiAuto:sisaAuto,uphCuti:uphCuti,opt:opt,faktor:fak.up,faktorUpmk:fak.upmk
     };
   };
   var selNik=null;
@@ -86,6 +100,8 @@
     numOrDel('psg-uph-manual','uph_manual');
     numOrDel('psg-uph-tambahan','uph_tambahan');
     numOrDel('psg-pisah','pisah');
+    var diatur=document.getElementById('psg-pisah-diatur');
+    if(diatur)k.phk.pisah_diatur=!!diatur.checked;
     var ket=document.getElementById('psg-ket');if(ket)k.phk.keterangan=ket.value||'';
   }
   function renderDetail(){
@@ -104,7 +120,8 @@
     h+='<div class="fg"><label>Override UPMK (Rp)</label><input type="number" min="0" step="1" id="psg-upmk-manual" placeholder="Opsional" value="'+escapeAttr(phk.upmk_manual!=null&&phk.upmk_manual!==''?phk.upmk_manual:'')+'" data-sigaji-action="invoke" data-fn="pesangonRefresh"></div>';
     h+='<div class="fg"><label>Override UPH total (Rp)</label><input type="number" min="0" step="1" id="psg-uph-manual" placeholder="Kosong = dari cuti" value="'+escapeAttr(phk.uph_manual!=null&&phk.uph_manual!==''?phk.uph_manual:'')+'" data-sigaji-action="invoke" data-fn="pesangonRefresh"></div>';
     h+='<div class="fg"><label>UPH tambahan (ongkos dll., Rp)</label><input type="number" min="0" step="1" id="psg-uph-tambahan" value="'+escapeAttr(phk.uph_tambahan||0)+'" data-sigaji-action="invoke" data-fn="pesangonRefresh"></div>';
-    h+='<div class="fg"><label>Uang pisah PK (Rp)</label><input type="number" min="0" step="1" id="psg-pisah" value="'+escapeAttr(phk.pisah||0)+'" data-sigaji-action="invoke" data-fn="pesangonRefresh"></div>';
+    h+='<div class="fg"><label>Uang pisah (Rp)</label><input type="number" min="0" step="1" id="psg-pisah" placeholder="Kosong = 1 bulan bila resign 30 hari" value="'+escapeAttr(phk.pisah!==undefined&&phk.pisah!==null&&String(phk.pisah)!==''?phk.pisah:'')+'" data-sigaji-action="invoke" data-fn="pesangonRefresh"></div>';
+    h+='<label class="fl items-center gap-sm font-12" style="margin:0 0 .6rem"><input type="checkbox" id="psg-pisah-diatur"'+(phk.pisah_diatur?' checked':'')+' data-sigaji-action="invoke" data-fn="pesangonRefresh"> Uang pisah sudah diatur di PK, PP, atau PKB (boleh Rp0)</label>';
     h+='<div class="fg ff"><label>Keterangan</label><input id="psg-ket" value="'+escapeAttr(phk.keterangan||'')+'" data-sigaji-action="invoke" data-fn="pesangonRefresh"></div>';
     h+='</div>';
     h+='<div class="fl gap1" style="margin:.75rem 0"><button class="btn btn-sm btn-p"'+sigajiDataAction('pesangon-save')+'>&#128190; Simpan ke profil</button><button class="btn btn-sm btn-out"'+sigajiDataAction('open-profile',{nik:k.nik})+'>Profil karyawan</button></div>';
@@ -116,12 +133,13 @@
     var bd=document.getElementById('psg-breakdown');if(!bd)return;
     var hb='';
     if(r.ok){
-      hb+='<div class="info-box info-amber font-11 leading-tight mb-md">Dasar upah = gaji pokok + tunjangan tetap yang ikut THR (sama logika kolom THR). UPH cuti: <strong>(dasar ÷ 25) × sisa cuti</strong>. Faktor alasan PHK hanya mengkali <strong>UP</strong> (PP 35/2021). UPMK selalu 1× bila berhak. Verifikasi dengan HR/legal.</div>';
+      var uuPhk=typeof phkPakaiUu27==='function'&&phkPakaiUu27(k.tgl_berhenti);
+      hb+='<div class="info-box info-amber font-11 leading-tight mb-md">Dasar upah = gaji pokok + seluruh tunjangan tetap. Pekerja harian: upah sebulan = 30 × upah sehari (Pasal 234). UPH cuti memakai hari kerja sebulan (25 atau 21). '+(uuPhk?'Sejak 28 Oktober 2026 pengali UP dan UPMK mengikuti UU 27/2026. PHK baru sah setelah putusan PHI berkekuatan hukum tetap; angka ini adalah besar hak, bukan tanggal bayar (Pasal 228).':'Sebelum 28 Oktober 2026 pengali hanya mengkali UP, UPMK tetap 1× (PP 35/2021).')+'</div>';
       hb+='<table class="w-full font-12" style="border-collapse:collapse"><tbody>';
       hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Masa kerja</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+r.mk+' bln</td></tr>';
       hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Dasar upah</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+fmt(r.dasar)+'</td></tr>';
       hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Lama UP / UPMK (bulan upah)</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+r.bUp+' / '+r.bUpmk+'</td></tr>';
-      hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Faktor pengali</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+(r.faktor==null?'—':String(r.faktor))+(r.opt&&r.opt.uphOnly?' <span class="ct-warn">(UP/UPMK = 0; fokus UPH)</span>':'')+'</td></tr>';
+      hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Pengali UP / UPMK</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+(r.faktor==null?'—':String(r.faktor))+' / '+(r.faktorUpmk==null?'—':String(r.faktorUpmk))+(r.opt&&r.opt.uphOnly?' <span class="ct-warn">(UP/UPMK = 0; fokus UPH)</span>':'')+'</td></tr>';
       hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Sisa cuti (hari)</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+r.sisaCuti+(r.sisaCuti!==r.sisaCutiAuto?' <span class="u-muted-10">(auto '+r.sisaCutiAuto+')</span>':'')+'</td></tr>';
       hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">UPH dari cuti (jika tidak di-override)</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+fmt(r.uphCuti)+'</td></tr>';
       hb+='<tr class="fw-700"><td style="padding:8px;border-bottom:1px solid var(--bd)">Uang Pesangon</td><td class="text-right" style="padding:8px; border-bottom:1px solid var(--bd)">'+fmt(r.up)+'</td></tr>';

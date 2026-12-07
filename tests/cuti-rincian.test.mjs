@@ -292,4 +292,19 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
   assertEq('sakelar mati: terpakai 1', rOff.total, 1);
 }
 
+{
+  const karIp = { nik: 'IP', nama: 'Istirahat', masuk: '2018-01-01', gapok: 6_000_000, istirahat_panjang_mulai: '2026-06-01' };
+  const pxIp = loadPayrollCore({
+    perusahaan: { hariKerja: 6, aturan_potongan: { alpha: { mode: 'prorata', nilai: 0 } } },
+    masterCuti: { kuota: 12, carryover: 'no', cbPotong: false, hakBaru: 'langsung' },
+    karyawan: [karIp],
+    absensi: { IP: { '2026-06-02': 'alpha' } },
+    periodes: [{ id: 1, nama: 'Juni 2026', start: '2026-06-01', end: '2026-06-30', bayar: '2026-06-30', status: 'aktif' }],
+  });
+  assertEq('istirahat panjang: cuti tahunan tahun itu 0', pxIp.kuotaCutiDasar(karIp, 2026), 0);
+  assertEq('istirahat panjang: tahun lain tetap 12', pxIp.kuotaCutiDasar(karIp, 2025), 12);
+  const pot = pxIp.hitungPotonganKehadiran('IP', pxIp.periodes[0], 22, 6_000_000);
+  assertEq('istirahat panjang: alpha tidak dipotong', pot.nAlpha, 0);
+}
+
 console.log('\nRincian cuti: semua tes lulus.');

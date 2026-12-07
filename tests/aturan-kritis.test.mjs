@@ -94,6 +94,46 @@ kPhk.phk.alasan = 'phk_05x';
 assertEq('UPMK efisiensi 1× (bukan 0,5×)', px.hitungPesangon(kPhk).upmk, 60_000_000);
 assertEq('UP efisiensi 0,5×', px.hitungPesangon(kPhk).up, Math.round(px.bulanUPPasal40(16 * 12) * 10_000_000 * 0.5));
 
+const kUu = {
+  nik: 'PHK-UU',
+  nama: 'Uji UU',
+  gapok: 5_000_000,
+  masuk: '2016-01-01',
+  tgl_berhenti: '2026-11-01',
+  tunjangan: [{ nama: 'Transport', nilai: 1_000_000, tipe: 'tetap', thr_ikut: false }],
+  phk: { alasan: 'pensiun', sisa_cuti_hari: 0 },
+};
+assertEq('dasar pesangon memuat tunjangan tetap tanpa THR', px.dasarUpahPesangon(kUu), 6_000_000);
+assertEq('pensiun UU UP 2×', px.hitungPesangon(kUu).up, 108_000_000);
+assertEq('pensiun UU UPMK 1×', px.hitungPesangon(kUu).upmk, 24_000_000);
+kUu.phk.alasan = 'phk_05x';
+assertEq('alasan lama 0,5× sesudah UU menjadi UP 1×', px.hitungPesangon(kUu).up, 54_000_000);
+assertEq('alasan lama 0,5× sesudah UU UPMK 1×', px.hitungPesangon(kUu).upmk, 24_000_000);
+kUu.phk.alasan = 'phk_tutup_pemilik';
+assertEq('tutup pemilik UPMK 1,5×', px.hitungPesangon(kUu).upmk, 36_000_000);
+kUu.phk.alasan = 'phk_sakit';
+assertEq('sakit UP 2×', px.hitungPesangon(kUu).up, 108_000_000);
+assertEq('sakit UPMK 2×', px.hitungPesangon(kUu).upmk, 48_000_000);
+kUu.phk.alasan = 'resign_30hr';
+assertEq('resign 30 hari uang pisah minimal 1 bulan', px.hitungPesangon(kUu).pisah, 6_000_000);
+kUu.phk.pisah_diatur = true;
+kUu.phk.pisah = 0;
+assertEq('uang pisah diatur di PK boleh nol', px.hitungPesangon(kUu).pisah, 0);
+kUu.phk = { alasan: 'resign_belum30', sisa_cuti_hari: 0 };
+assertEq('resign belum 30 hari tidak dapat uang pisah otomatis', px.hitungPesangon(kUu).pisah, 0);
+const kHari = {
+  nik: 'PHK-H',
+  nama: 'Harian',
+  gapok: 200_000,
+  siklus_gaji: 'harian',
+  masuk: '2016-01-01',
+  tgl_berhenti: '2026-11-01',
+  tunjangan: [],
+  phk: { alasan: 'phk_rugi', sisa_cuti_hari: 0 },
+};
+assertEq('harian upah sebulan 30 × tarif', px.dasarUpahPesangon(kHari), 6_000_000);
+assertEq('harian pesangon 9 bulan', px.hitungPesangon(kHari).up, 54_000_000);
+
 // 2–3. THR harian ×25; masa kerja sampai hari raya
 const kHarian = {
   nik: 'HR-THR',

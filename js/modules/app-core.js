@@ -345,6 +345,8 @@ function cutiDalamMasaKerja(tglIso,nik){
  * @param {number|string} [yr]
  */
 function kuotaCutiDasar(k,yr){
+  var yCuti=parseInt(String(yr||''),10)||new Date().getFullYear();
+  if(k&&sigajiTahunAdaIstirahatPanjang(k,yCuti))return 0;
   var base=Math.max(0,parseInt(String((typeof masterCuti!=='undefined'&&masterCuti&&masterCuti.kuota)||12),10)||12);
   var mode=String((typeof masterCuti!=='undefined'&&masterCuti&&masterCuti.hakBaru)||'langsung');
   if(!k||mode==='langsung')return base;
@@ -848,6 +850,7 @@ function hariHadirUntukUpahHarian(nik,s,e,k){
     if(isHariLiburKerja(dow)||isHL(ds))continue;
     if(masuk&&ds<masuk)continue;
     if(stop&&ds>=stop)continue;
+    if(sigajiDalamIstirahatPanjang(k,ds)){n+=1;continue;}
     var st=abs[ds]||'hadir';
     if(st==='libur'||st==='libnas'||st==='resign')continue;
     if(st==='hadir')n+=1;
@@ -929,7 +932,7 @@ function lemburHariLiburAtauIstirahat(tgl){
 }
 /**
  * Uang lembur satu entri.
- * Hari kerja: jam ke-1 = 1,5×, jam berikutnya 2×.
+ * Hari kerja: jam pertama (termasuk pecahan di bawah 1 jam) = 1,5×, sisanya 2×.
  * Hari istirahat/libur resmi (PP 35/2021): 2× untuk 7 jam pertama (6 hari kerja/minggu) atau 8 jam (5 hari),
  * jam berikutnya 3× lalu 4×.
  */
@@ -945,8 +948,9 @@ function uangLemburEntri(jam,upj,tgl){
     if(j>n2)h+=Math.min(j-n2,1)*upj*3;
     if(j>n2+1)h+=(j-n2-1)*upj*4;
   }else{
-    if(j>=1)h+=upj*1.5;
-    if(j>=2)h+=upj*2*(j-1);
+    var pertama=Math.min(j,1);
+    h+=pertama*upj*1.5;
+    if(j>1)h+=(j-1)*upj*2;
   }
   return Math.round(h);
 }
@@ -960,6 +964,57 @@ function uangLemburKaryawanPeriode(nik,k,p){
     s+=uangLemburEntri(r.jam,upj,r.tanggal);
   }
   return s;
+}
+/** Pasal 116 UU 27/2026: peringatan saja. Jam yang sudah dikerjakan tetap dibayar. */
+function peringatanLemburPasal116(entries){
+  var byDay={};
+  var list=entries||[];
+  var i;
+  for(i=0;i<list.length;i++){
+    var d=toIsoDate(list[i]&&list[i].tanggal);
+    var jam=parseFloat(String(list[i]&&list[i].jam))||0;
+    if(!d||jam<=0)continue;
+    byDay[d]=(byDay[d]||0)+jam;
+  }
+  var msgs=[];
+  var weeks={};
+  Object.keys(byDay).forEach(function(d){
+    if(byDay[d]>4)msgs.push(d+': '+byDay[d]+' jam (batas 4 jam/hari)');
+    var dt=new Date(d+'T12:00:00');
+    var day=dt.getDay();
+    var mundur=day===0?6:day-1;
+    var mon=new Date(dt.getTime());
+    mon.setDate(dt.getDate()-mundur);
+    var key=mon.getFullYear()+'-'+String(mon.getMonth()+1).padStart(2,'0')+'-'+String(mon.getDate()).padStart(2,'0');
+    weeks[key]=(weeks[key]||0)+byDay[d];
+  });
+  Object.keys(weeks).forEach(function(w){
+    if(weeks[w]>18)msgs.push('minggu '+w+': '+weeks[w]+' jam (batas 18 jam/minggu)');
+  });
+  return msgs;
+}
+/** 30 hari kalender sejak tanggal mulai, inklusif. */
+function sigajiIstirahatPanjangRentang(k){
+  var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
+  if(!mulai)return null;
+  var dt=new Date(mulai+'T12:00:00');
+  if(isNaN(dt.getTime()))return null;
+  dt.setDate(dt.getDate()+29);
+  var selesai=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+  return {mulai:mulai,selesai:selesai};
+}
+function sigajiDalamIstirahatPanjang(k,tglIso){
+  var r=sigajiIstirahatPanjangRentang(k);
+  var d=toIsoDate(tglIso);
+  if(!r||!d)return false;
+  return d>=r.mulai&&d<=r.selesai;
+}
+function sigajiTahunAdaIstirahatPanjang(k,yr){
+  var r=sigajiIstirahatPanjangRentang(k);
+  if(!r)return false;
+  var y=parseInt(String(yr||''),10);
+  if(!y)return false;
+  return parseInt(r.mulai.slice(0,4),10)<=y&&parseInt(r.selesai.slice(0,4),10)>=y;
 }
 /**
  * HK = hari kerja seluruh periode.
@@ -2449,6 +2504,7 @@ function hitungPotonganKehadiran(nik,periode,hkPeriode,gapokEff,idx){
     var dow=new Date(tgl+'T12:00:00').getDay();
     if(typeof isHariLiburKerja==='function'&&isHariLiburKerja(dow))continue;
     if(typeof isHL==='function'&&isHL(tgl))continue;
+    if(sigajiDalamIstirahatPanjang(kar,tgl))continue;
     if(st==='resign'||st==='libur'||st==='libnas')continue;
     if(st==='izin')nIzin++;else if(st==='sakit')nSakit++;else if(st==='setengah_sakit')n05S++;else if(st==='setengah_ijin')n05I++;else if(st==='alpha')nAlpha++;else if(st==='cuti')nCuti++;
   }

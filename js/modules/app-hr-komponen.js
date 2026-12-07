@@ -108,7 +108,7 @@ function openPanel(nik){
   syncSiklusGajiLabels(k);
   sv('sp-ktp-f',isNew?'':k.ktp);sv('sp-npwp-f',isNew?'':k.npwp);sv('sp-bpjs-kpj-f',isNew?'':k.bpjs_kpj);sv('sp-bpjs-kes-f',isNew?'':k.bpjs_kes_kartu);sv('sp-hp-f',isNew?'':k.hp);sv('sp-email-f',isNew?'':k.email);sv('sp-alamat-f',isNew?'':k.alamat);
   try{if(typeof sigajiRefreshSpTaxIdHint==='function')sigajiRefreshSpTaxIdHint();}catch(eTax){sigajiCatchWarn("js/modules/app-hr.js",eTax);}
-  sv('sp-dept-f',k.dept);sv('sp-jabatan-f',isNew?'':k.jabatan);sv('sp-grade-f',isNew?'':(k.grade||''));sv('sp-status-f',k.status);sv('sp-masuk-f',isNew?'':k.masuk);sv('sp-berhenti-f',k.tgl_berhenti||'');
+  sv('sp-dept-f',k.dept);sv('sp-jabatan-f',isNew?'':k.jabatan);sv('sp-grade-f',isNew?'':(k.grade||''));sv('sp-status-f',k.status);sv('sp-masuk-f',isNew?'':k.masuk);sv('sp-istirahat-f',isNew?'':(k.istirahat_panjang_mulai||''));sv('sp-berhenti-f',k.tgl_berhenti||'');
   try{if(typeof populateGajiTplDatalists==='function')populateGajiTplDatalists();if(typeof refreshSpGajiTplHint==='function')refreshSpGajiTplHint();}catch(eGt){sigajiCatchWarn("js/modules/app-hr-komponen.js",eGt);}
   try{if(typeof sigajiPopulateKarCabangSelect==='function')sigajiPopulateKarCabangSelect();}catch(eCb){sigajiCatchWarn("js/modules/app-hr.js",eCb);}
   var cabEl=document.getElementById('sp-cabang-f');if(cabEl&&typeof sigajiKarCabangId==='function')cabEl.value=sigajiKarCabangId(k);
@@ -420,6 +420,8 @@ async function simpanKarPanel(){
     var sikEl=document.getElementById('sp-siklus-gaji-f');
     if(sikEl)sikEl.value=siklusGaji;
   }
+  var istirahat=gv('sp-istirahat-f').trim();
+  if(istirahat)k.istirahat_panjang_mulai=istirahat;else delete k.istirahat_panjang_mulai;
   Object.assign(k,{nik:newNik,tipe_kerja:tipeKerja,siklus_gaji:siklusGaji,hari_gaji:hariGaji,nama:gv('sp-nama-f'),dept:gv('sp-dept-f'),jabatan:jabatanBaru,grade:gradeBaru,status:gv('sp-status-f'),masuk:gv('sp-masuk-f'),tgl_berhenti:tbh||undefined,ptkp:newPtkp,atasan:gv('sp-atasan-f'),lokasi:gv('sp-lokasi-f'),bank:gv('sp-bank-f'),norek:gv('sp-norek-f'),reknam:gv('sp-reknam-f'),jk:jk,agama:gv('sp-agama-f'),ktp:gv('sp-ktp-f'),npwp:gv('sp-npwp-f'),bpjs_kpj:gv('sp-bpjs-kpj-f'),bpjs_kes_kartu:gv('sp-bpjs-kes-f'),hp:gv('sp-hp-f'),email:gv('sp-email-f'),alamat:gv('sp-alamat-f')});
   try{if(typeof simpanSpPphLamaFromPanel==='function')simpanSpPphLamaFromPanel(k);}catch(ePphS){sigajiCatchWarn("js/modules/app-hr-komponen.js",ePphS);}
   delete k._gajiTplFresh;
