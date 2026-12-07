@@ -411,6 +411,8 @@ interface PhkData {
   uph_manual?: Rupiah;
   uph_tambahan?: Rupiah;
   pisah?: Rupiah;
+  /** true bila uang pisah sudah diatur di PK/PP/PKB, termasuk nominal Rp0. */
+  pisah_diatur?: boolean;
   keterangan?: string;
 }
 interface HasilPesangon {
@@ -431,7 +433,10 @@ interface HasilPesangon {
   sisaCutiAuto: number;
   uphCuti?: number;
   opt: { f?: number | null; uphOnly?: boolean; manual?: boolean; [key: string]: unknown } | null;
+  /** Pengali uang pesangon. */
   faktor?: number | null;
+  /** Pengali uang penghargaan masa kerja. */
+  faktorUpmk?: number | null;
 }
 declare function hitungPesangon(k: KaryawanPayroll): HasilPesangon;
 
@@ -650,6 +655,8 @@ interface KaryawanPayroll {
   ptkp_riwayat?: Array<{ berlakuMulai: string; ptkp: string }>;
   masuk?: string;
   tgl_berhenti?: string;
+  /** ISO mulai istirahat panjang 30 hari (UU 27/2026 Pasal 118). */
+  istirahat_panjang_mulai?: string;
   /** ISO — karyawan di sampah (pulihkan ≤ 30 hari). */
   dihapusPada?: string;
   /** Penanda internal saat membersihkan sampah kedaluwarsa. */
