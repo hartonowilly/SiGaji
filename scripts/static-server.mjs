@@ -26,12 +26,13 @@ const TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
-export function startStaticServer(port) {
+export function startStaticServer(port, root) {
+  const base = path.resolve(root || ROOT);
   const server = http.createServer(function (req, res) {
     let rel = decodeURIComponent(new URL(req.url, 'http://x').pathname);
     if (rel.endsWith('/')) rel += 'index.html';
-    const file = path.normalize(path.join(ROOT, rel));
-    if (!file.startsWith(ROOT)) {
+    const file = path.normalize(path.join(base, rel));
+    if (!file.startsWith(base)) {
       res.writeHead(403);
       res.end();
       return;

@@ -1,7 +1,8 @@
 /**
- * SiGaji — semantic design tokens (load before styles.css).
- * Legacy aliases (--blue, --bll, …) tetap di styles.css; file ini menambah
- * nama semantik + nilai yang berubah per tema dark/brand.
+ * SiGaji — semua token :root (dimuat paling awal).
+ * Tema Paper/Green menimpa token di file temanya sendiri (dimuat belakangan).
+ * Blok [data-theme='brand'] di bawah setara spesifisitas dengan :root dan kalah
+ * hanya karena urutan — token dasar yang sama jangan ditaruh lagi di file lain.
  */
 :root {
   --font: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif;
@@ -12,18 +13,21 @@
   --sigaji-kar-panel-w: min(720px, 50vw);
   --sigaji-payroll-panel-w: min(780px, 54vw);
 
-  /* Base palette — nilai sumber (styles.css alias ke sini; jangan circular) */
-  --wh: #ffffff;
+  /* Base palette */
+  --wh: #fff;
   --sidebar: #1e2330;
   --tx: #1e2330;
-  --ink: #1e2330;
+  --ink: var(--tx);
   --muted: #6b7280;
   --ink-body: #374151;
   --ink-subtle: #9ca3af;
+  --ink-muted: #64748b;
   --bd: #dde1e9;
+  --border: rgba(15, 23, 42, 0.08);
 
   --blue: #1a56a0;
   --blue-dark: #0d3d7a;
+  --bdk: var(--blue-dark);
   --blue-light: #3b82f6;
   --bll: #e8f0fb;
   --indigo: #2563eb;
@@ -35,11 +39,30 @@
   --amb: #fef3e2;
   --rd: #9b2121;
   --rdb: #fdeaea;
-  --pu: #5b21b6;
-  --pul: #f5f0ff;
-  --pub: #c4b5fd;
+  --pu: var(--color-purple);
+  --pul: var(--color-purple-bg);
+  --pub: var(--color-purple-border);
+  --warn-border: var(--color-warning-border);
+  --success-border: var(--color-success-border);
 
   --row-hover: #f8f9fc;
+  --row-border: #f3f4f6;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 22px;
+  --ease: cubic-bezier(0.4,0,0.2,1);
+  --sidebar-bg: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
+  --topbar-h: 52px;
+  /* Tinggi fluid — ikut resize browser tanpa JS; JS hanya override di mobile keyboard */
+  --sigaji-app-height: 100vh;
+  --sigaji-app-height: 100dvh;
+
+  --ux-focus: 0 0 0 3px rgba(26, 86, 160, 0.28);
+  --ux-tap-min: 44px;
+  --ux-card-radius: 14px;
+  --ux-transition: 0.18s cubic-bezier(0.4, 0, 0.2, 1);
 
   /* Sidebar nav (kontras di atas --sidebar-bg gelap) */
   --sidebar-fg: #cbd5e1;
@@ -48,7 +71,7 @@
   --sidebar-fg-active: #93c5fd;
 
   --bg: #f4f5f8;
-  --surface: var(--wh);
+  --surface: #fff;
   --surface-2: #f8fafc;
   /* Teks di atas warna primer (tombol, avatar) — jangan pakai --wh: di dark --wh = permukaan */
   --on-primary: #ffffff;
@@ -82,7 +105,7 @@
   --color-bg: var(--bg);
   --color-bg-content: #eef1f6;
   --sigaji-sidebar-w: 228px;
-  --content-bg: var(--color-bg-content);
+  --content-bg: var(--color-bg-content, #eef1f6);
 
   --color-primary-border: #c5d9f5;
   --color-success-border: var(--success-border, #b3d98f);
@@ -157,6 +180,11 @@
   --cell-money-color: #0f172a;
   --cell-deduction-color: #991b1b;
   --cell-neto-color: #166534;
+}
+@supports (height: 100svh) {
+  :root {
+    --sigaji-app-height: 100svh;
+  }
 }
 
 /* ── Dark theme: remap tokens, bukan patch per-komponen ── */
@@ -312,22 +340,11 @@
   --ux-accent-dark: #0d3d7a;
   --on-primary: #ffffff;
   --color-primary: var(--ux-accent);
-  --blue: var(--ux-accent);
-  --blue-dark: var(--ux-accent-dark);
-  --wh: #ffffff;
-  --surface: #ffffff;
-  --tx: #1e2330;
-  --ink: #1e2330;
-  --ink-body: #374151;
   --color-text: #1e2330;
   --color-primary-subtle: color-mix(in srgb, var(--ux-accent) 14%, white);
-  --bll: color-mix(in srgb, var(--ux-accent) 14%, white);
   /* Isi penggajian tetap kertas putih — aksen PT hanya di kop/sidebar, jangan semprot tabel */
-  --bg: #f4f5f8;
-  --content-bg: #eef1f6;
   --color-bg: var(--bg);
   --color-bg-content: var(--content-bg);
-  --sidebar: color-mix(in srgb, var(--ux-accent-dark) 78%, #0b1220);
   --color-primary-border: color-mix(in srgb, var(--ux-accent) 35%, white);
   --topbar-fg: #1e2330;
   --cell-money-color: #0f172a;
