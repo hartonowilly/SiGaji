@@ -29,8 +29,8 @@
   var TOUR_STEPS = [
     {
       sel: '#period-timeline-bar',
-      title: 'Timeline periode',
-      body: 'Pilih tahun, lalu klik bulan — seluruh aplikasi (gaji, absensi, slip, PPh) mengikuti.',
+      title: 'Strip periode',
+      body: 'Periode aktif, tanggal bayar, dan hal yang perlu diputuskan ada di satu strip. Pilih tahun, lalu klik bulan — seluruh aplikasi (gaji, absensi, slip, PPh) mengikuti.',
     },
     {
       sel: '#dash-brief',
@@ -55,9 +55,9 @@
       highlightSel: '#pg-penggajian .pg-table-sticky',
     },
     {
-      sel: '.topbar-theme-wrap',
+      sel: '#topbar-profile-btn',
       title: 'Tema & kepadatan',
-      body: 'Longgar/Rapat mengatur jarak baris. Terang memakai kulit kaca. Gelap padat tanpa blur. Warna PT berbentuk kantor: sudut siku dan garis tegas. Buku Kas = tema baru bergaya buku besar: kertas krem, judul serif, angka monospace.',
+      body: 'Klik profil untuk tema, kepadatan, tur, versi, dan muat ulang. Longgar/Rapat mengatur jarak baris. Terang memakai kulit kaca. Gelap padat tanpa blur. Warna PT berbentuk kantor: sudut siku dan garis tegas. Buku Kas = tema baru bergaya buku besar: kertas krem, judul serif, angka monospace.',
     },
   ];
 

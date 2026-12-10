@@ -630,23 +630,27 @@ function renderSlipSendBatchTableRows(list, p, slipType, bundle){
           : '') +
         '</div>';
       return (
-        '<tr><td class="text-center" style="width:40px"><input type="checkbox" class="slip-send-cb" data-nik="' +
+        '<tr class="slip-send-row is-' +
+        cat +
+        '"><td class="text-center slip-send-cb-cell" style="width:40px"><input type="checkbox" class="slip-send-cb" data-nik="' +
         nikEsc +
-        '"></td><td class="font-11 fw-600" style="white-space:nowrap">' +
+        '" aria-label="Pilih ' +
+        escapeAttr(k.nama || k.nik || '') +
+        '"></td><td class="font-11 fw-600 slip-send-nik" style="white-space:nowrap">' +
         escapeHtml(k.nik) +
-        '</td><td>' +
+        '</td><td class="slip-send-nama">' +
         escapeHtml(k.nama) +
-        '</td><td style="white-space:nowrap">' +
+        '</td><td data-label="Telegram" style="white-space:nowrap">' +
         tgCell +
-        '</td><td>' +
+        '</td><td data-label="Email">' +
         emCell +
-        '</td><td style="min-width:88px">' +
+        '</td><td data-label="Slip TG" style="min-width:88px">' +
         tgSl +
         (failTg ? '<div class="font-9 ct-danger">' + escapeHtml(failTg.reason) + '</div>' : '') +
-        '</td><td style="min-width:88px">' +
+        '</td><td data-label="Slip email" style="min-width:88px">' +
         emSl +
         (failEm ? '<div class="font-9 ct-danger">' + escapeHtml(failEm.reason) + '</div>' : '') +
-        '</td><td>' +
+        '</td><td class="slip-send-aksi">' +
         aksi +
         '</td></tr>'
       );
@@ -654,7 +658,7 @@ function renderSlipSendBatchTableRows(list, p, slipType, bundle){
     .join('');
   var html =
     renderSlipBelumRingkas(list, p, slipType, bundle) +
-    '<div class="rounded-sm sigaji-slip-send-scroll" style="overflow-x:auto; border:1px solid var(--bd)"><table class="w-full font-12"><thead><tr><th style="width:40px"><input type="checkbox" id="slip-send-cb-all" title="Pilih semua" data-sigaji-action="call-value" data-fn="slipSendToggleAll" data-arg="$checked"></th><th>Kode</th><th>Nama</th><th>Telegram</th><th>Email</th><th>Slip TG</th><th>Slip email</th><th>Kirim ulang</th></tr></thead><tbody>' +
+    '<div class="rounded-sm sigaji-slip-send-scroll" style="overflow-x:auto; border:1px solid var(--bd)"><table class="w-full font-12 slip-send-table"><thead><tr><th style="width:40px"><input type="checkbox" id="slip-send-cb-all" title="Pilih semua" data-sigaji-action="call-value" data-fn="slipSendToggleAll" data-arg="$checked"></th><th>Kode</th><th>Nama</th><th>Telegram</th><th>Email</th><th>Slip TG</th><th>Slip email</th><th>Kirim ulang</th></tr></thead><tbody>' +
     rows +
     '</tbody></table></div>' +
     foot;

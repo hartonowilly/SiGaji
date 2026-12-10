@@ -47,8 +47,8 @@ function renderPeriodesBody(){
   var periodeRows=typeof sortPeriodesByPayrollYm==='function'?sortPeriodesByPayrollYm(periodes||[],false):(typeof periodesSortedByStart==='function'?periodesSortedByStart(periodes):periodes||[]);
   document.getElementById('tb-periode').innerHTML=periodeRows.map(function(p){
     var lockBdg=p.snapshot_locked?'<span class="bdg b-err" style="margin-left:6px">Snapshot Terkunci</span>':'<span class="bdg b-gray" style="margin-left:6px">Snapshot Terbuka</span>';
-    var lockBtn='<button class="btn btn-sm '+(p.snapshot_locked?'btn-out':'btn-r')+'"'+sigajiDataAction('periode-lock',{id:p.id})+'>'+(p.snapshot_locked?'Buka Kunci':'Kunci')+'</button>';
-    var rebuildBtn='<button class="btn btn-sm btn-out"'+sigajiDataAction('periode-rebuild',{id:p.id})+'>Rebuild Snapshot</button>';
+    var lockBtn='<button class="btn btn-sm '+(p.snapshot_locked?'btn-out':'btn-p')+'"'+sigajiDataAction('periode-lock',{id:p.id})+'>'+(p.snapshot_locked?'Buka Kunci':'Kunci')+'</button>';
+    var rebuildBtn='<button class="btn btn-sm btn-danger-out"'+sigajiDataAction('periode-rebuild',{id:p.id})+' title="Timpa snapshot periode ini dengan data Master saat ini">Rebuild Snapshot</button>';
     return '<tr><td><strong>'+p.nama+'</strong></td><td>'+p.start+'</td><td>'+p.end+'</td><td>'+p.bayar+'</td>'
       +'<td>'+(p.thr_aktif?'<div class="font-11 ct-purple fw-700">&#127873; '+(p.thr_nama||'THR')+'<br><span class="text-subtle" style="font-weight:400">Bayar: '+fmtDate(p.thr_bayar||'-')+'</span></div>':'&#8212;')+'</td>'
       +'<td><span class="bdg '+(p.status==='aktif'?'b-ok':'b-gray')+'">'+(p.status==='aktif'?'Aktif':'Tutup')+'</span>'+lockBdg+'</td>'

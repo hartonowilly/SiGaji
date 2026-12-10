@@ -183,5 +183,52 @@ const tutupTg = s.sigajiCollectTutupBulan({
 });
 const barisTg = tutupTg.filter(function (x) { return x.id === 'tutup-slip-tg'; })[0];
 assert('satu terkirim, satu tertaut belum tercatat', barisTg && !barisTg.ok && /1 tertaut/.test(barisTg.text) && !/gagal/.test(barisTg.text));
+assert('slip Telegram menyimpan jumlah belum', barisTg.count === 1);
+const barisEm = tutupTg.filter(function (x) { return x.id === 'tutup-slip-em'; })[0];
+assert('slip email menyimpan jumlah belum', barisEm && barisEm.count === 2);
+
+const mobItems = s.sigajiCollectDashTindakan({
+  p: p,
+  list: [{ nik: '9', nama: 'Cici', norek: '99', gapok: 4000000 }],
+  branchHrd: true,
+  pendingAp: 0,
+  anomalies: [],
+  deadlines: [],
+  mobReview: 3,
+});
+const mobRow = mobItems.filter(function (x) { return x.id === 'mob-review'; })[0];
+assert('absen mobile review masuk perlu tindakan', mobRow && mobRow.count === 3 && mobRow.abpanel === 'abt-lokasi');
+
+function loadHrdUx() {
+  const sb = {
+    console,
+    document: {
+      readyState: 'loading',
+      addEventListener: function () {},
+      getElementById: () => null,
+      querySelectorAll: () => [],
+    },
+    localStorage: { getItem: () => null, setItem: () => {} },
+    sigajiCatchWarn: function () {},
+    escapeHtml: s.escapeHtml,
+  };
+  sb.window = sb;
+  const code = fs.readFileSync(path.join(ROOT, 'js/modules/sigaji-hrd-ux.js'), 'utf8');
+  vm.runInNewContext(code, sb, { filename: 'sigaji-hrd-ux.js' });
+  return sb;
+}
+const ux = loadHrdUx();
+const chips = ux.sigajiPeriodTodoChips(
+  items.concat(tutupTg, tutup, mobItems).concat([{ id: 'anom-pph_zero', people: [{ nik: '3' }] }])
+);
+const chipIds = chips.map(function (c) { return c.id; });
+assert('strip: anomali digabung di depan', chips[0].label === 'anomali gaji' && chips[0].n === 3);
+assert('strip: absen mobile review', chipIds.indexOf('mob-review') >= 0);
+assert('strip: paling banyak 4 chip', chips.length <= 4);
+assert('strip: tanpa data kosong', ux.sigajiPeriodTodoChips([]).length === 0);
+assert(
+  'strip: slip memuat status tidak jadi chip',
+  ux.sigajiPeriodTodoChips([{ id: 'tutup-slip-tg', ok: false, pending: true }]).length === 0
+);
 
 console.log('dash-brief.test.mjs: all passed');

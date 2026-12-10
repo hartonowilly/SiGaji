@@ -2822,6 +2822,7 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
 .ct .nav-svg,
 .periode-pill .nav-svg,
 .notif-btn .nav-svg,
+.top-cari-orang-ico .nav-svg,
 .page-actions .nav-svg,
 .sigaji-empty-icon .nav-svg,
 .sigaji-cmdk-icon .nav-svg,
@@ -2885,4 +2886,246 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   width: 100%;
   text-align: left;
   justify-content: flex-start;
+}
+
+/* ══ Topbar ringkas: profil = menu tampilan, versi, muat ulang, keluar ══ */
+html:not(.sigaji-mobile-nav) .topbar-logout { display: none; }
+.topbar { position: relative; }
+.topbar-profile { position: relative; }
+.topbar-profile-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 3px 8px 3px 3px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.topbar-profile-btn:hover,
+.topbar-profile-btn[aria-expanded='true'] {
+  border-color: var(--bd);
+  background: var(--color-surface-muted, rgba(15, 23, 42, 0.04));
+}
+.topbar-profile-id {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+  gap: 2px;
+}
+.topbar-profile-caret { font-size: 10px; opacity: 0.6; }
+.topbar-profile-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 120;
+  width: 240px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
+  background: var(--surface, var(--wh));
+  color: var(--tx, var(--color-text));
+  border: 1px solid var(--bd);
+  border-radius: var(--radius-sm, 8px);
+  box-shadow: var(--shadow-md, 0 10px 30px rgba(15, 23, 42, 0.16));
+}
+.topbar-profile-menu[hidden] { display: none; }
+.topbar-menu-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+.topbar-menu-field .ui-pref-sel {
+  max-width: none;
+  width: 100%;
+  font-size: 12px;
+  text-transform: none;
+  letter-spacing: 0;
+  background: var(--surface, var(--wh));
+  color: var(--tx, var(--color-text));
+}
+.topbar-menu-sep { height: 1px; background: var(--bd); margin: 2px 0; }
+.topbar-menu-item {
+  text-align: left;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.topbar-menu-item:hover { background: var(--color-surface-muted, rgba(15, 23, 42, 0.05)); }
+.topbar-menu-danger { color: var(--color-danger, #b91c1c); }
+.topbar-menu-ver {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: var(--color-text-muted);
+}
+.periode-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.periode-pill-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #16a34a;
+  flex-shrink: 0;
+}
+.periode-pill.is-locked .periode-pill-dot { background: var(--color-warning, #b45309); }
+.periode-pill-state {
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  opacity: 0.75;
+}
+
+/* Sync: titik + tooltip; teks hanya untuk gagal / antre (tetap ada tombol) */
+.sync-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.sync-status[data-state='pending'],
+.sync-status[data-state='synced'] {
+  background: transparent;
+  padding: 2px 4px;
+  animation: none;
+}
+.sync-status[data-state='pending'] .sync-dot { animation: sigaji-pulse 1.2s ease-in-out infinite; }
+.sync-status:empty,
+.save-ind:empty { display: none; }
+.sync-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: currentColor;
+  flex-shrink: 0;
+}
+.sync-status[data-state='pending'] .sync-lbl,
+.sync-status[data-state='synced'] .sync-lbl {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.sync-status[data-state='synced'] { color: #16a34a; }
+
+/* ══ Strip periode: info + keputusan + bulan dalam satu baris ══ */
+.period-chrome.period-strip {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  padding-top: calc(var(--content-pad-y, 1.5rem) + 0.2rem);
+  padding-bottom: 0.45rem;
+}
+.period-chrome.period-strip .period-sticky-bar {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0;
+  gap: 0.35rem 0.75rem;
+  background: none;
+  border: 0;
+}
+.period-chrome.period-strip .period-sticky-bar.is-hidden { display: none; }
+.period-chrome.period-strip .period-sticky-main { align-items: center; }
+.period-chrome.period-strip .period-timeline-bar {
+  flex: 1 1 320px;
+  min-width: 0;
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.period-todo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+.period-todo:empty { display: none; }
+.period-todo-chip {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border);
+  background: var(--wh);
+  color: var(--ink-body, var(--color-text));
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.period-todo-chip.is-warn {
+  border-color: var(--color-warning-border, #fcd34d);
+  background: var(--row-prorate-bg, #fffbeb);
+  color: var(--color-warning, #92400e);
+}
+.period-todo-chip:hover { border-color: var(--ux-accent, var(--color-primary)); }
+[data-theme='dark'] .period-todo-chip {
+  background: #0f172a;
+  border-color: #475569;
+  color: var(--color-slate-200, #e2e8f0);
+}
+[data-theme='dark'] .period-todo-chip.is-warn {
+  background: rgba(251, 191, 36, 0.12);
+  border-color: rgba(251, 191, 36, 0.45);
+  color: #fcd34d;
+}
+[data-theme='dark'] .topbar .sync-status[data-state='error'] {
+  background: rgba(248, 113, 113, 0.16);
+  color: #fca5a5;
+}
+[data-theme='dark'] .topbar .sync-status[data-state='queued'] {
+  background: rgba(251, 191, 36, 0.14);
+  color: #fcd34d;
+}
+
+/* ══ Angka uang: digit rata di semua tema ══ */
+td.num,
+th.num,
+td.cell-money,
+td.cell-neto,
+td.cell-deduction,
+.sigaji-table-foot td,
+.sigaji-money-click,
+.dash-kpi3-val,
+.bento-kpi-val,
+.sim-sum-val,
+.wf-step-val,
+.slip-thr-total,
+.hp-person-neto,
+.hp-kv,
+.period-todo-chip strong {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+/* ══ Tombol bahaya: menimpa atau mengubah data yang sudah dihitung ══ */
+.btn.btn-danger-out {
+  background: transparent;
+  color: var(--color-danger, #b91c1c);
+  border: 1px solid currentColor;
+  box-shadow: none;
+}
+.btn.btn-danger-out:hover {
+  background: var(--color-danger-bg, #fef2f2);
+  transform: none;
 }

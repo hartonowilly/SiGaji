@@ -365,11 +365,101 @@ html.sigaji-mobile-nav .period-sticky-bar {
   padding: 0.55rem 0.75rem;
   font-size: 11px;
 }
-html.sigaji-mobile-nav .period-sticky-side {
-  width: 100%;
-  display: flex;
-  flex-wrap: wrap;
+html.sigaji-mobile-nav .period-chrome.period-strip {
+  flex-direction: column;
+  align-items: stretch;
   gap: 0.35rem;
+  padding-top: 0.45rem;
+}
+html.sigaji-mobile-nav .period-chrome.period-strip .period-sticky-bar {
+  padding: 0;
+}
+html.sigaji-mobile-nav .period-chrome.period-strip .period-timeline-bar {
+  flex: 0 0 auto;
+}
+html.sigaji-mobile-nav .period-todo-chip {
+  min-height: 34px;
+  font-size: 12px;
+}
+
+/* ── Kirim slip: kartu per karyawan, bukan tabel 8 kolom ── */
+html.sigaji-mobile-nav .sigaji-slip-send-scroll {
+  overflow: visible !important;
+  border: 0 !important;
+}
+html.sigaji-mobile-nav .slip-send-table thead {
+  display: none;
+}
+html.sigaji-mobile-nav .slip-send-table,
+html.sigaji-mobile-nav .slip-send-table tbody {
+  display: block;
+  width: 100%;
+}
+html.sigaji-mobile-nav .slip-send-table tr.slip-send-row {
+  display: grid;
+  grid-template-columns: 36px 1fr 1fr;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+  margin: 0 0 0.55rem;
+  padding: 0.6rem 0.7rem;
+  border: 1px solid var(--color-border-light, var(--bd));
+  border-radius: 14px;
+  background: var(--wh);
+}
+html.sigaji-mobile-nav .slip-send-table tr.slip-send-row.is-gagal {
+  border-color: var(--color-danger, #b91c1c);
+}
+html.sigaji-mobile-nav .slip-send-table td {
+  display: block;
+  background: transparent !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-width: 0 !important;
+  width: auto !important;
+  text-align: left !important;
+}
+html.sigaji-mobile-nav .slip-send-table td.slip-send-cb-cell {
+  grid-row: 1 / span 2;
+  align-self: start;
+}
+html.sigaji-mobile-nav .slip-send-table .slip-send-cb {
+  width: 22px;
+  height: 22px;
+}
+html.sigaji-mobile-nav .slip-send-table td.slip-send-nama {
+  grid-column: 2 / -1;
+  font-weight: 800;
+  font-size: 14px;
+}
+html.sigaji-mobile-nav .slip-send-table td.slip-send-nik {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  color: var(--color-text-muted);
+}
+html.sigaji-mobile-nav .slip-send-table td[data-label]::before {
+  content: attr(data-label);
+  display: block;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-text-muted);
+}
+html.sigaji-mobile-nav .slip-send-table td[data-label] {
+  grid-column: span 1;
+}
+html.sigaji-mobile-nav .slip-send-table td[data-label='Telegram'] {
+  grid-column: 2;
+}
+html.sigaji-mobile-nav .slip-send-table td[data-label='Slip TG'] {
+  grid-column: 2;
+}
+html.sigaji-mobile-nav .slip-send-table td.slip-send-aksi {
+  grid-column: 1 / -1;
+}
+html.sigaji-mobile-nav .slip-send-table td.slip-send-aksi .btn {
+  min-height: 40px;
+  flex: 1 1 auto;
 }
 
 /* ── Kartu & konten ── */
