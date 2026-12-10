@@ -138,14 +138,13 @@
       node.innerHTML = '';
       return;
     }
-    var dot = '<span class="sync-dot" aria-hidden="true"></span>';
     if (state === 'pending') {
-      node.innerHTML = dot + '<span class="sync-lbl">Menyinkronkan…</span>' + (n ? ' <span class="sync-count">' + escapeHtml(String(n)) + '</span>' : '');
+      node.innerHTML = '<span class="sync-dot" aria-hidden="true"></span><span class="sync-lbl">Menyinkronkan…</span>' + (n ? ' <span class="sync-count">' + escapeHtml(String(n)) + '</span>' : '');
       node.title = 'Menyinkronkan ke cloud' + (n ? ' — ' + perubahanLabel(n) : '');
       return;
     }
     if (state === 'synced') {
-      node.innerHTML = dot + '<span class="sync-lbl">Cloud tersimpan</span>';
+      node.innerHTML = '<span class="sync-dot" aria-hidden="true"></span><span class="sync-lbl">Cloud tersimpan</span>';
       node.title = 'Cloud tersimpan' + (detail ? ' — ' + detail : '');
       _syncHideT = setTimeout(function () {
         if (node.dataset.state === 'synced') {
@@ -156,8 +155,7 @@
     }
     if (state === 'error') {
       node.innerHTML =
-        dot +
-        '<span class="sync-lbl">' +
+        '<span class="sync-dot" aria-hidden="true"></span><span class="sync-lbl">' +
         (n ? escapeHtml(perubahanLabel(n)) : 'Gagal sync') +
         '</span>' +
         ' <button type="button" class="sync-retry-btn" data-sigaji-action="invoke" data-fn="sigajiRetryCloudSync">Coba lagi</button>';
@@ -168,8 +166,7 @@
       // Tidak sedang mengunggah, tetapi masih ada yang menunggu (mis. offline / awan belum siap).
       node.dataset.state = 'queued';
       node.innerHTML =
-        dot +
-        '<span class="sync-lbl">' +
+        '<span class="sync-dot" aria-hidden="true"></span><span class="sync-lbl">' +
         escapeHtml(perubahanLabel(n)) +
         '</span>' +
         ' <button type="button" class="sync-retry-btn" data-sigaji-action="invoke" data-fn="sigajiRetryCloudSync">Kirim</button>';
