@@ -57,7 +57,7 @@
     {
       sel: '#topbar-profile-btn',
       title: 'Tema & kepadatan',
-      body: 'Klik profil untuk tema, kepadatan, tur, versi, dan muat ulang. Longgar/Rapat mengatur jarak baris. Terang memakai kulit kaca. Gelap padat tanpa blur. Warna PT berbentuk kantor: sudut siku dan garis tegas. Buku Kas = tema baru bergaya buku besar: kertas krem, judul serif, angka monospace.',
+      body: 'Klik profil untuk tema, kepadatan, tur, versi, dan muat ulang. Longgar/Rapat mengatur jarak baris. Default berbentuk kantor dengan warna PT: sudut siku dan garis tegas. Paper bergaya buku besar: kertas krem, judul serif, angka monospace. Green: sage tenang, teal, tanpa blur.',
     },
   ];
 
@@ -863,12 +863,23 @@
     return 'sigaji_ui_prefs';
   }
 
+  var UI_THEMES = ['brand', 'kertas', 'siang'];
+  var UI_THEME_DEFAULT = 'brand';
+
+  /** Tema lama (Terang, Gelap) atau nilai tak dikenal → Default. */
+  window.sigajiNormalizeUiTheme = function (theme) {
+    return UI_THEMES.indexOf(theme) >= 0 ? theme : UI_THEME_DEFAULT;
+  };
+
   window.sigajiGetUiPrefs = function () {
+    var prefs = null;
     try {
       var raw = localStorage.getItem(prefsKey());
-      if (raw) return JSON.parse(raw);
+      if (raw) prefs = JSON.parse(raw);
     } catch(e){sigajiCatchWarn("js/modules/sigaji-product-v3.js",e);}
-    return { theme: 'light', density: 'comfortable' };
+    if (!prefs || typeof prefs !== 'object') prefs = { density: 'comfortable' };
+    prefs.theme = sigajiNormalizeUiTheme(prefs.theme);
+    return prefs;
   };
 
   function parseHexRgb(hex) {
@@ -938,7 +949,7 @@
     });
   }
 
-  /* Tema "Buku Kas" memakai font sendiri (Fraunces / IBM Plex); dimuat hanya saat dipakai. */
+  /* Tema "Paper" memakai font sendiri (Fraunces / IBM Plex); dimuat hanya saat dipakai. */
   var KERTAS_THEME = 'kertas';
   var KERTAS_FONT_HREF =
     'https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500;1,9..144,600&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap';
@@ -965,7 +976,8 @@
   window.sigajiApplyUiPrefs = function (prefs) {
     prefs = prefs || sigajiGetUiPrefs();
     var root = document.documentElement;
-    var theme = prefs.theme || 'light';
+    var theme = sigajiNormalizeUiTheme(prefs.theme);
+    prefs.theme = theme;
     root.setAttribute('data-theme', theme);
     root.setAttribute('data-density', prefs.density || 'comfortable');
     paintBrandTopbar(theme);
@@ -980,16 +992,12 @@
       root.style.setProperty('--blue', pal.btn);
       root.style.setProperty('--blue-dark', pal.dark);
       root.style.setProperty('--color-primary', pal.btn);
-    } else if (theme === 'dark') {
-      clearBrandVars(root);
-      root.style.setProperty('--on-primary', '#ffffff');
     } else {
       clearBrandVars(root);
     }
     try {
       var themeColor = '#ffffff';
-      if (theme === 'dark') themeColor = '#0f172a';
-      else if (theme === 'brand') themeColor = (root.style.getPropertyValue('--color-primary') || '').trim() || '#1a56a0';
+      if (theme === 'brand') themeColor = (root.style.getPropertyValue('--color-primary') || '').trim() || '#1a56a0';
       else if (theme === 'kertas') themeColor = '#f4efe4';
       else if (theme === 'siang') themeColor = '#f3f6f2';
       var metaTc = document.querySelector('meta[name="theme-color"]');
@@ -1007,7 +1015,7 @@
     var densM = document.getElementById('ui-pref-density-mobile');
     var themeM = document.getElementById('ui-pref-theme-mobile');
     var densVal = prefs.density || 'comfortable';
-    var themeVal = prefs.theme || 'light';
+    var themeVal = theme;
     if (densEl) densEl.value = densVal;
     if (themeEl) themeEl.value = themeVal;
     if (densM) densM.value = densVal;
@@ -1017,16 +1025,15 @@
   var UI_PREF_LABEL = {
     comfortable: 'Longgar',
     compact: 'Rapat',
-    light: 'Terang · Kaca',
-    dark: 'Gelap · Padat',
-    brand: 'PT · Kantor',
-    kertas: 'Buku Kas · Kertas',
-    siang: 'Siang · Tenang',
+    brand: 'Default',
+    kertas: 'Paper',
+    siang: 'Green',
   };
 
   window.sigajiSetUiPref = function (key, val) {
     var p = sigajiGetUiPrefs();
-    p[key] = val;
+    p[key] = key === 'theme' ? sigajiNormalizeUiTheme(val) : val;
+    val = p[key];
     sigajiApplyUiPrefs(p);
     toast('Tampilan: ' + (UI_PREF_LABEL[val] || val));
   };

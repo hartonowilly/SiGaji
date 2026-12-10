@@ -124,4 +124,15 @@ assert('Oktober 2026 tidak ikut di 2025', barHtml.indexOf('Oktober 2026') < 0);
 px.sigajiSetTimelineYear(2027);
 assert('tahun kosong: pesan buat periode', barHtml.indexOf('Belum ada periode 2027') >= 0);
 
+assertEq('tema lama Terang jadi Default', px.sigajiNormalizeUiTheme('light'), 'brand');
+assertEq('tema lama Gelap jadi Default', px.sigajiNormalizeUiTheme('dark'), 'brand');
+assertEq('tema Paper tetap', px.sigajiNormalizeUiTheme('kertas'), 'kertas');
+assertEq('tema Green tetap', px.sigajiNormalizeUiTheme('siang'), 'siang');
+assertEq('tanpa simpanan: Default', px.sigajiGetUiPrefs().theme, 'brand');
+px.localStorage.getItem = function () {
+  return JSON.stringify({ theme: 'dark', density: 'compact' });
+};
+const prefsLama = px.sigajiGetUiPrefs();
+assert('simpanan Gelap dipindah ke Default, kepadatan tetap', prefsLama.theme === 'brand' && prefsLama.density === 'compact');
+
 console.log('\nPemilih tahun timeline: semua tes lulus.');
