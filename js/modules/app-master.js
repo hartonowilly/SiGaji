@@ -845,7 +845,8 @@ function renderMyCuti(){
   var kuota=typeof kuotaCutiKaryawan==='function'?kuotaCutiKaryawan(k,yr):(masterCuti.kuota||12);
   var manual=cutiManual(k.nik,yr);var cb=countCutiBersama(yr,k.nik);var total=manual+cb;
   var sisa=typeof sigajiSisaCutiAngka==='function'?sigajiSisaCutiAngka(k,yr,kuota,total):kuota-total;
-  var sisaCatatan=(typeof sigajiTahunAdaIstirahatPanjang==='function'&&sigajiTahunAdaIstirahatPanjang(k,yr)&&total>kuota)?'<div class="font-11 text-muted mt-sm">Istirahat panjang menggantikan cuti tahunan tahun ini. Cuti yang sudah diambil tidak menjadi utang.</div>':'';
+  var catatanIstirahat=typeof sigajiCatatanCutiIstirahat==='function'?sigajiCatatanCutiIstirahat(k,yr):'';
+  var sisaCatatan=catatanIstirahat?'<div class="font-11 text-muted mt-sm">'+escapeHtml(catatanIstirahat)+'</div>':'';
   var sisaCls=sisa<=0?'cuti-sisa-danger':sisa<=3?'cuti-sisa-warn':'cuti-sisa-ok';
   var rinci=typeof rincianCutiTahun==='function'?rincianCutiTahun(k.nik,yr):{items:[]};
   var dowN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];

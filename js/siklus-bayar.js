@@ -247,10 +247,18 @@
     var stopIso = stop ? String(stop).slice(0, 10) : '';
     aturan = aturan || siklusAturanPotongan();
     var sisaKuota = null;
+    var sisaNormal = null;
     if (k) {
       var yr = String(from || '').slice(0, 4);
       var kuota = typeof kuotaCutiKaryawan === 'function' ? kuotaCutiKaryawan(k, yr) : 12;
       sisaKuota = Math.max(0, kuota - siklusCutiTerpakaiSebelum(k, from, abs));
+      if (typeof sigajiTahunAdaIstirahatPanjang === 'function' && sigajiTahunAdaIstirahatPanjang(k, yr)) {
+        var normal = typeof sigajiKuotaNormalTahun === 'function' ? sigajiKuotaNormalTahun(k, yr) : 12;
+        var sudah = typeof sigajiCutiKerjaSebelumIstirahat === 'function'
+          ? sigajiCutiKerjaSebelumIstirahat(k.nik, k, isoAddDays(from, -1))
+          : 0;
+        sisaNormal = Math.max(0, normal - sudah);
+      }
     }
     eachDate(from, to, function (d) {
       if (masukIso && d < masukIso) return;
@@ -259,7 +267,12 @@
       var st = abs[d] || 'hadir';
       if (st === 'cuti' && sisaKuota != null) {
         if (typeof sigajiCutiTetapDalamKuotaIstirahat === 'function' && sigajiCutiTetapDalamKuotaIstirahat(k, d)) {
-          n += siklusMingguanFaktorCuti(true, aturan);
+          if (sisaNormal > 0) {
+            sisaNormal--;
+            n += siklusMingguanFaktorCuti(true, aturan);
+          } else {
+            n += siklusMingguanFaktorCuti(false, aturan);
+          }
           return;
         }
         if (sisaKuota > 0) {
@@ -479,6 +492,7 @@
     siklusBpjsUpahSebulan: siklusBpjsUpahSebulan,
     pecahPotonganCadangan: pecahPotonganCadangan,
     siklusBuildPays: siklusBuildPays,
+    siklusMingguanHariTidakDibayar: siklusMingguanHariTidakDibayar,
   };
 
   Object.keys(api).forEach(function (key) {
