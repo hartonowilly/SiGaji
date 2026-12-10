@@ -238,6 +238,7 @@ const PHK_ALASAN_OPTS=[
   {id:'',lbl:'— Belum dipilih —',f:null,uphOnly:false,manual:false},
   {id:'resign_30hr',lbl:'Mengundurkan diri — sudah pemberitahuan >=30 hari',f:0,uphOnly:true,manual:false,uu:{up:0,upmk:0}},
   {id:'resign_belum30',lbl:'Mengundurkan diri — tanpa / belum 30 hari pemberitahuan',f:0,uphOnly:false,manual:false,uu:{up:0,upmk:0}},
+  {id:'phk_mangkir',lbl:'Mangkir 5 hari, dikualifikasi mengundurkan diri (Pasal 243)',f:0,uphOnly:true,manual:false,uu:{up:0,upmk:0}},
   {id:'pensiun',lbl:'Pensiun (Pasal 247)',f:1.75,uphOnly:false,manual:false,uu:{up:2,upmk:1}},
   {id:'meninggal',lbl:'Meninggal dunia (Pasal 249)',f:2,uphOnly:false,manual:false,uu:{up:2,upmk:1}},
   {id:'phk_1x',lbl:'PHK — faktor 1× (alasan lama: merger / tutup tanpa rugi)',f:1,uphOnly:false,manual:false,uu:{up:1,upmk:1}},
@@ -278,4 +279,4 @@ window.SIGAJI_CLOUD_ONLY_MODE=true;
 /** Label aplikasi di judul tab, status sistem, dan meta backup. Tanpa nomor versi — versi deploy ada di SIGAJI_BUILD. */
 const SIGAJI_APP_LABEL='SiGaji';
 /** Harus sama dengan ?v= semua js/modules/* di index.html (cache bust deploy). */
-const SIGAJI_MODULES_CACHE='11.7.84';
+const SIGAJI_MODULES_CACHE='11.7.85';

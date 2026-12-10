@@ -258,6 +258,10 @@
       if (!siklusIsHariKerja(d, hariKerja, libur)) return;
       var st = abs[d] || 'hadir';
       if (st === 'cuti' && sisaKuota != null) {
+        if (typeof sigajiCutiTetapDalamKuotaIstirahat === 'function' && sigajiCutiTetapDalamKuotaIstirahat(k, d)) {
+          n += siklusMingguanFaktorCuti(true, aturan);
+          return;
+        }
         if (sisaKuota > 0) {
           sisaKuota--;
           n += siklusMingguanFaktorCuti(true, aturan);

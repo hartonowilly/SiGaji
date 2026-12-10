@@ -305,6 +305,55 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
   assertEq('istirahat panjang: tahun lain tetap 12', pxIp.kuotaCutiDasar(karIp, 2025), 12);
   const pot = pxIp.hitungPotonganKehadiran('IP', pxIp.periodes[0], 22, 6_000_000);
   assertEq('istirahat panjang: alpha tidak dipotong', pot.nAlpha, 0);
+  assertEq(
+    'masa kerja sampai berhenti',
+    pxIp.sigajiMasaKerjaSingkat({ masuk: '2020-01-01', tgl_berhenti: '2026-03-01' }),
+    '6 thn 2 bln'
+  );
+  assertEq(
+    'istirahat belum 5 tahun',
+    pxIp.sigajiIstirahatPanjangBelumLimaTahun({ masuk: '2024-01-01', istirahat_panjang_mulai: '2025-10-01' }),
+    true
+  );
+  assertEq(
+    'istirahat sudah 5 tahun',
+    pxIp.sigajiIstirahatPanjangBelumLimaTahun(karIp),
+    false
+  );
+}
+
+{
+  const karLewat = { nik: 'IP', masuk: '2018-01-01', gapok: 6_000_000, istirahat_panjang_mulai: '2026-12-20' };
+  const pxLewat = loadPayrollCore({
+    perusahaan: { hariKerja: 6 },
+    masterCuti: { kuota: 12, carryover: 'no', cbPotong: false, hakBaru: 'langsung' },
+    karyawan: [karLewat],
+    absensi: { IP: { '2027-01-05': 'alpha' } },
+    periodes: [{ id: 1, nama: 'Januari 2027', start: '2027-01-01', end: '2027-01-31', bayar: '2027-01-31', status: 'aktif' }],
+  });
+  assertEq('istirahat Desember hanya mengosongkan tahun mulai', pxLewat.kuotaCutiDasar(karLewat, 2026), 0);
+  assertEq('tahun berikutnya jatah cuti tetap', pxLewat.kuotaCutiDasar(karLewat, 2027), 12);
+  const potJan = pxLewat.hitungPotonganKehadiran('IP', pxLewat.periodes[0], 22, 6_000_000);
+  assertEq('hari istirahat di Januari tidak dipotong alpha', potJan.nAlpha, 0);
+}
+
+{
+  const karSebelum = { nik: 'IP', masuk: '2018-01-01', gapok: 6_000_000, istirahat_panjang_mulai: '2026-09-01' };
+  const pxSebelum = loadPayrollCore({
+    perusahaan: { hariKerja: 6, aturan_potongan: { cuti_luar_kuota: { mode: 'prorata', nilai: 0 }, cuti_dalam_kuota: { mode: 'tidak_dipotong', nilai: 0 } } },
+    masterCuti: { kuota: 12, carryover: 'no', cbPotong: false, hakBaru: 'langsung' },
+    karyawan: [karSebelum],
+    absensi: { IP: { '2026-03-03': 'cuti', '2026-11-03': 'cuti' } },
+    periodes: [
+      { id: 1, nama: 'Maret 2026', start: '2026-03-01', end: '2026-03-31', bayar: '2026-03-31', status: 'aktif' },
+      { id: 2, nama: 'November 2026', start: '2026-11-01', end: '2026-11-30', bayar: '2026-11-30', status: 'buka' },
+    ],
+  });
+  const potMar = pxSebelum.hitungPotonganKehadiran('IP', pxSebelum.periodes[0], 22, 6_000_000);
+  assertEq('cuti sebelum istirahat tetap dalam kuota', potMar.cutiDalamKuota, 1);
+  assertEq('cuti sebelum istirahat tidak dipotong', potMar.cutiLuarKuota, 0);
+  const potNov = pxSebelum.hitungPotonganKehadiran('IP', pxSebelum.periodes[1], 22, 6_000_000);
+  assertEq('cuti sesudah istirahat di luar kuota', potNov.cutiLuarKuota, 1);
 }
 
 console.log('\nRincian cuti: semua tes lulus.');

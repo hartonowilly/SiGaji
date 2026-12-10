@@ -593,18 +593,9 @@ function masaKerjaBulanSampaiMobile(k, sampaiIso) {
 function istirahatPanjangMenimpaTahun(k, yr) {
   const mulai = parseDateOnly(k && k.istirahat_panjang_mulai);
   if (!mulai) return false;
-  const dt = new Date(mulai + 'T12:00:00');
-  if (isNaN(dt.getTime())) return false;
-  dt.setDate(dt.getDate() + 29);
-  const selesai =
-    dt.getFullYear() +
-    '-' +
-    String(dt.getMonth() + 1).padStart(2, '0') +
-    '-' +
-    String(dt.getDate()).padStart(2, '0');
   const y = parseInt(String(yr || ''), 10);
   if (!y) return false;
-  return parseInt(mulai.slice(0, 4), 10) <= y && parseInt(selesai.slice(0, 4), 10) >= y;
+  return y === parseInt(mulai.slice(0, 4), 10);
 }
 
 function kuotaCutiDasarMobile(payload, k, yr) {
@@ -668,7 +659,8 @@ export function computeCutiBalanceForYear(payload, nik, yr, extraPendingDays) {
   const cb = countCutiBersamaTrackingYear(payload, yr, nik);
   const pending = extraPendingDays || 0;
   const terpakai = manual + cb + pending;
-  const sisa = kuota - terpakai;
+  let sisa = kuota - terpakai;
+  if (k && istirahatPanjangMenimpaTahun(k, yr) && sisa < 0) sisa = 0;
   return {
     year: yr,
     kuota,

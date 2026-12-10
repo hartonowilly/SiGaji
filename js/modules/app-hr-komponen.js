@@ -88,12 +88,27 @@ function openNewKar(tipe){
   saveAll();renderKar();populateSelects();openPanel(sk.nik);
   toast((tipe==='tidak_tetap'?'Pegawai tidak tetap':'Pegawai tetap')+' '+sk.nik+' dibuat');
 }
+function refreshSpMasaKerjaHint(){
+  var el=document.getElementById('sp-masa-kerja-hint');
+  if(!el)return;
+  var masuk=(document.getElementById('sp-masuk-f')||{}).value||'';
+  var stop=(document.getElementById('sp-berhenti-f')||{}).value||'';
+  el.textContent=typeof sigajiMasaKerjaKalimat==='function'?sigajiMasaKerjaKalimat({masuk:masuk,tgl_berhenti:stop}):'';
+}
+function refreshSpIstirahatHint(){
+  var el=document.getElementById('sp-istirahat-warn');
+  if(!el)return;
+  var mulai=(document.getElementById('sp-istirahat-f')||{}).value||'';
+  var masuk=(document.getElementById('sp-masuk-f')||{}).value||'';
+  if(!mulai||typeof sigajiIstirahatPanjangBelumLimaTahun!=='function'){el.textContent='';return;}
+  el.textContent=sigajiIstirahatPanjangBelumLimaTahun({masuk:masuk,istirahat_panjang_mulai:mulai})?'Peringatan: pada tanggal ini masa kerja belum 5 tahun. Tanggal tetap bisa disimpan.':'';
+}
 // ── SLIDE PANEL KARYAWAN (profil SDM) ──────────
 function openPanel(nik){
   if(!canAccessModule('karyawan')){toast('Tidak punya akses modul Master Karyawan');return;}
   closePayrollPanel(true);
   const k=karyawan.find(x=>x.nik===nik);if(!k)return;cpNik=nik;
-  document.getElementById('sp-nik').textContent=k.nik;document.getElementById('sp-name').textContent=k.nama;document.getElementById('sp-sub').textContent=k.jabatan+' \u2014 '+k.dept;document.getElementById('sp-saved-lbl').textContent='ID: '+k.nik;
+  document.getElementById('sp-nik').textContent=k.nik;document.getElementById('sp-name').textContent=k.nama;document.getElementById('sp-sub').textContent=k.jabatan+' \u2014 '+k.dept+(typeof sigajiMasaKerjaSingkat==='function'&&sigajiMasaKerjaSingkat(k)!=='—'?' \u00b7 '+sigajiMasaKerjaSingkat(k):'');document.getElementById('sp-saved-lbl').textContent='ID: '+k.nik;
   const sv=(id,v)=>{const e=document.getElementById(id);if(e)e.value=v??'';};
   const isNew=k._new;
   if(isNew)delete k._new;
@@ -126,6 +141,7 @@ function openPanel(nik){
   updatePTKPVal();
   if(typeof applyPtkpFieldState==='function')applyPtkpFieldState();
   try{if(typeof fillSpPphLamaFields==='function')fillSpPphLamaFields(k);}catch(ePphL){sigajiCatchWarn("js/modules/app-hr-komponen.js",ePphL);}
+  try{if(typeof refreshSpMasaKerjaHint==='function')refreshSpMasaKerjaHint();if(typeof refreshSpIstirahatHint==='function')refreshSpIstirahatHint();}catch(eMk){sigajiCatchWarn("js/modules/app-hr-komponen.js",eMk);}
   sigajiCloseNavDrawer();
   var _spEl=document.getElementById('slide-panel');
   var _spWas=_spEl&&_spEl.classList.contains('show');
@@ -421,7 +437,12 @@ async function simpanKarPanel(){
     if(sikEl)sikEl.value=siklusGaji;
   }
   var istirahat=gv('sp-istirahat-f').trim();
-  if(istirahat)k.istirahat_panjang_mulai=istirahat;else delete k.istirahat_panjang_mulai;
+  if(istirahat){
+    k.istirahat_panjang_mulai=istirahat;
+    if(typeof sigajiIstirahatPanjangBelumLimaTahun==='function'&&sigajiIstirahatPanjangBelumLimaTahun({masuk:gv('sp-masuk-f'),istirahat_panjang_mulai:istirahat})){
+      toast('Peringatan: masa kerja pada tanggal istirahat panjang belum 5 tahun. Tanggal tetap disimpan.');
+    }
+  }else delete k.istirahat_panjang_mulai;
   Object.assign(k,{nik:newNik,tipe_kerja:tipeKerja,siklus_gaji:siklusGaji,hari_gaji:hariGaji,nama:gv('sp-nama-f'),dept:gv('sp-dept-f'),jabatan:jabatanBaru,grade:gradeBaru,status:gv('sp-status-f'),masuk:gv('sp-masuk-f'),tgl_berhenti:tbh||undefined,ptkp:newPtkp,atasan:gv('sp-atasan-f'),lokasi:gv('sp-lokasi-f'),bank:gv('sp-bank-f'),norek:gv('sp-norek-f'),reknam:gv('sp-reknam-f'),jk:jk,agama:gv('sp-agama-f'),ktp:gv('sp-ktp-f'),npwp:gv('sp-npwp-f'),bpjs_kpj:gv('sp-bpjs-kpj-f'),bpjs_kes_kartu:gv('sp-bpjs-kes-f'),hp:gv('sp-hp-f'),email:gv('sp-email-f'),alamat:gv('sp-alamat-f')});
   try{if(typeof simpanSpPphLamaFromPanel==='function')simpanSpPphLamaFromPanel(k);}catch(ePphS){sigajiCatchWarn("js/modules/app-hr-komponen.js",ePphS);}
   delete k._gajiTplFresh;

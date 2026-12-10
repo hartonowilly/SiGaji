@@ -965,7 +965,7 @@ function uangLemburKaryawanPeriode(nik,k,p){
   }
   return s;
 }
-/** Pasal 116 UU 27/2026: peringatan saja. Jam yang sudah dikerjakan tetap dibayar. */
+/** Pasal 116: peringatan saja, hanya lembur hari kerja. Hari istirahat memakai Pasal 125 dan tidak masuk batas 4 jam atau 18 jam. Jam yang sudah dikerjakan tetap dibayar. */
 function peringatanLemburPasal116(entries){
   var byDay={};
   var list=entries||[];
@@ -974,6 +974,7 @@ function peringatanLemburPasal116(entries){
     var d=toIsoDate(list[i]&&list[i].tanggal);
     var jam=parseFloat(String(list[i]&&list[i].jam))||0;
     if(!d||jam<=0)continue;
+    if(lemburHariLiburAtauIstirahat(d))continue;
     byDay[d]=(byDay[d]||0)+jam;
   }
   var msgs=[];
@@ -1010,11 +1011,56 @@ function sigajiDalamIstirahatPanjang(k,tglIso){
   return d>=r.mulai&&d<=r.selesai;
 }
 function sigajiTahunAdaIstirahatPanjang(k,yr){
-  var r=sigajiIstirahatPanjangRentang(k);
-  if(!r)return false;
+  var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
+  if(!mulai)return false;
   var y=parseInt(String(yr||''),10);
   if(!y)return false;
-  return parseInt(r.mulai.slice(0,4),10)<=y&&parseInt(r.selesai.slice(0,4),10)>=y;
+  return y===parseInt(mulai.slice(0,4),10);
+}
+/** Cuti sebelum tanggal mulai tetap di dalam kuota, meski jatah tahun itu sudah 0. */
+function sigajiCutiTetapDalamKuotaIstirahat(k,tglIso){
+  var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
+  var d=toIsoDate(tglIso);
+  if(!mulai||!d)return false;
+  if(parseInt(d.slice(0,4),10)!==parseInt(mulai.slice(0,4),10))return false;
+  return d<mulai;
+}
+function sigajiIstirahatPanjangBelumLimaTahun(k){
+  var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
+  if(!mulai||!toIsoDate(k&&k.masuk))return false;
+  return masaKerjaBulanSampai(k,mulai)<60;
+}
+function sigajiMasaKerjaBulanKaryawan(k){
+  if(!k||!toIsoDate(k.masuk))return null;
+  return masaKerjaBulanSampai(k,toIsoDate(k.tgl_berhenti)||undefined);
+}
+function sigajiMasaKerjaSingkat(k){
+  var n=sigajiMasaKerjaBulanKaryawan(k);
+  if(n==null)return '—';
+  var th=Math.floor(n/12);
+  var bl=n%12;
+  if(n<=0)return '< 1 bln';
+  if(th<=0)return bl+' bln';
+  if(bl<=0)return th+' thn';
+  return th+' thn '+bl+' bln';
+}
+function sigajiMasaKerjaKalimat(k){
+  var n=sigajiMasaKerjaBulanKaryawan(k);
+  if(n==null)return '';
+  var th=Math.floor(n/12);
+  var bl=n%12;
+  var inti;
+  if(n<=0)inti='kurang dari 1 bulan';
+  else if(th<=0)inti=bl+' bulan';
+  else if(bl<=0)inti=th+' tahun';
+  else inti=th+' tahun '+bl+' bulan';
+  if(toIsoDate(k.tgl_berhenti))return 'Bekerja '+inti+' sampai tanggal berhenti.';
+  return 'Sudah bekerja '+inti+'.';
+}
+function sigajiSisaCutiAngka(k,yr,kuota,terpakai){
+  var sisa=(kuota||0)-(terpakai||0);
+  if(sigajiTahunAdaIstirahatPanjang(k,yr))return Math.max(0,sisa);
+  return sisa;
 }
 /**
  * HK = hari kerja seluruh periode.
@@ -2493,7 +2539,7 @@ function hitungPotonganKehadiran(nik,periode,hkPeriode,gapokEff,idx){
   const pStart=toIso((periode&&periode.start)||'2026-01-01'),pEnd=toIso((periode&&periode.end)||'2026-12-31');
   var kar=sigajiKarByNik(nik);
   var tStop=toIso(kar&&kar.tgl_berhenti);
-  let nIzin=0,nSakit=0,n05S=0,n05I=0,nAlpha=0,nCuti=0;
+  let nIzin=0,nSakit=0,n05S=0,n05I=0,nAlpha=0,nCuti=0,nCutiSebelumIstirahat=0;
   const entries=idx?sigajiAbsensiInRange(idx,pStart,pEnd):Object.entries(abNik);
   for(const[tglRaw,st]of entries){
     const tgl=toIso(tglRaw);
@@ -2506,13 +2552,15 @@ function hitungPotonganKehadiran(nik,periode,hkPeriode,gapokEff,idx){
     if(typeof isHL==='function'&&isHL(tgl))continue;
     if(sigajiDalamIstirahatPanjang(kar,tgl))continue;
     if(st==='resign'||st==='libur'||st==='libnas')continue;
-    if(st==='izin')nIzin++;else if(st==='sakit')nSakit++;else if(st==='setengah_sakit')n05S++;else if(st==='setengah_ijin')n05I++;else if(st==='alpha')nAlpha++;else if(st==='cuti')nCuti++;
+    if(st==='izin')nIzin++;else if(st==='sakit')nSakit++;else if(st==='setengah_sakit')n05S++;else if(st==='setengah_ijin')n05I++;else if(st==='alpha')nAlpha++;else if(st==='cuti'){nCuti++;if(sigajiCutiTetapDalamKuotaIstirahat(kar,tgl))nCutiSebelumIstirahat++;}
   }
   const end=new Date((periode&&periode.end?String(periode.end):'2026-12-31')+'T12:00:00');
   const yr=end.getFullYear();const kuota=kuotaCutiKaryawan(kar,yr);
   const cb=(typeof countCutiBersamaUntukTahunDanPeriode==='function')?countCutiBersamaUntukTahunDanPeriode(yr,periode,nik):countCutiBersama(yr,nik);
   const totalSudahCuti=cutiManualUntukTahunDanPeriode(nik,yr,periode,idx)+cb;
-  const cutiDalamKuota=Math.min(nCuti,Math.max(0,kuota-(totalSudahCuti-nCuti)));const cutiLuarKuota=nCuti-cutiDalamKuota;
+  const nCutiSetelah=nCuti-nCutiSebelumIstirahat;
+  const kuotaSisa=Math.max(0,kuota-(totalSudahCuti-nCuti));
+  const cutiDalamKuota=nCutiSebelumIstirahat+Math.min(nCutiSetelah,kuotaSisa);const cutiLuarKuota=nCuti-cutiDalamKuota;
   function pot(mode,nilai,hari){if(hari<=0)return 0;switch(mode){case'tidak_dipotong':return 0;case'prorata':return Math.round(gajiHarian*hari);case'prorata_setengah':return Math.round(gajiHarian*hari*.5);case'nominal':return Math.round((nilai||0)*hari);case'persen':return Math.round(gajiHarian*(nilai||0)/100*hari);default:return 0;}}
   const pCDK=pot(ap.cuti_dalam_kuota?.mode||'tidak_dipotong',ap.cuti_dalam_kuota?.nilai||0,cutiDalamKuota);
   const pCLK=pot(ap.cuti_luar_kuota?.mode||'prorata',ap.cuti_luar_kuota?.nilai||0,cutiLuarKuota);

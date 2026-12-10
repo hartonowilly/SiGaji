@@ -133,6 +133,52 @@ const kHari = {
 };
 assertEq('harian upah sebulan 30 × tarif', px.dasarUpahPesangon(kHari), 6_000_000);
 assertEq('harian pesangon 9 bulan', px.hitungPesangon(kHari).up, 54_000_000);
+const kHariCuti = {
+  nik: 'PHK-H',
+  nama: 'Harian',
+  gapok: 200_000,
+  siklus_gaji: 'harian',
+  masuk: '2016-01-01',
+  tgl_berhenti: '2026-11-01',
+  tunjangan: [],
+  phk: { alasan: 'phk_rugi', sisa_cuti_hari: 5 },
+};
+assertEq('harian 5 hari sisa cuti = 5 × upah harian', px.hitungPesangon(kHariCuti).uphCuti, 1_000_000);
+kHariCuti.tunjangan = [{ nama: 'Transport', nilai: 1_000_000, tipe: 'tetap' }];
+assertEq('harian cuti: tunjangan tetap tetap dibagi 25', px.hitungPesangon(kHariCuti).uphCuti, 1_200_000);
+px.perusahaan.hariKerja = 5;
+assertEq(
+  'harian pola 5 hari: tunjangan tetap dibagi 21, upah harian tidak',
+  px.hitungPesangon(kHariCuti).uphCuti,
+  Math.round((200_000 + 1_000_000 / 21) * 5)
+);
+px.perusahaan.hariKerja = 6;
+kHariCuti.tunjangan = [];
+const kBulanCuti = {
+  nik: 'PHK-UU',
+  gapok: 5_000_000,
+  masuk: '2016-01-01',
+  tgl_berhenti: '2026-11-01',
+  tunjangan: [{ nama: 'Transport', nilai: 1_000_000, tipe: 'tetap', thr_ikut: false }],
+  phk: { alasan: 'phk_rugi', sisa_cuti_hari: 5 },
+};
+assertEq('bulanan 5 hari sisa cuti tetap dasar ÷ 25', px.hitungPesangon(kBulanCuti).uphCuti, 1_200_000);
+kUu.phk = { alasan: 'phk_mangkir', sisa_cuti_hari: 0 };
+assertEq('mangkir Pasal 243 uang pisah 1 bulan', px.hitungPesangon(kUu).pisah, 6_000_000);
+assertEq('mangkir Pasal 243 tanpa UP', px.hitungPesangon(kUu).up, 0);
+assertEq('mangkir Pasal 243 tanpa UPMK', px.hitungPesangon(kUu).upmk, 0);
+assertEq(
+  'mangkir sebelum 28 Okt 2026 tidak otomatis dapat uang pisah',
+  px.hitungPesangon({
+    nik: 'PHK-UU',
+    gapok: 5_000_000,
+    masuk: '2016-01-01',
+    tgl_berhenti: '2026-03-01',
+    tunjangan: [{ nama: 'Transport', nilai: 1_000_000, tipe: 'tetap' }],
+    phk: { alasan: 'phk_mangkir', sisa_cuti_hari: 0 },
+  }).pisah,
+  0
+);
 
 // 2–3. THR harian ×25; masa kerja sampai hari raya
 const kHarian = {

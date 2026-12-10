@@ -842,9 +842,10 @@ function updateNotifBadge(){var u=notifikasi.filter(function(n){return !n.read;}
 function renderMyCuti(){
   if(!CU||!CU.nik)return;var k=karyawan.find(function(x){return x.nik===CU.nik;});if(!k)return;
   var yr=new Date().getFullYear();
-  var kuota=masterCuti.kuota||12;
+  var kuota=typeof kuotaCutiKaryawan==='function'?kuotaCutiKaryawan(k,yr):(masterCuti.kuota||12);
   var manual=cutiManual(k.nik,yr);var cb=countCutiBersama(yr,k.nik);var total=manual+cb;
-  var sisa=kuota-total;
+  var sisa=typeof sigajiSisaCutiAngka==='function'?sigajiSisaCutiAngka(k,yr,kuota,total):kuota-total;
+  var sisaCatatan=(typeof sigajiTahunAdaIstirahatPanjang==='function'&&sigajiTahunAdaIstirahatPanjang(k,yr)&&total>kuota)?'<div class="font-11 text-muted mt-sm">Istirahat panjang menggantikan cuti tahunan tahun ini. Cuti yang sudah diambil tidak menjadi utang.</div>':'';
   var sisaCls=sisa<=0?'cuti-sisa-danger':sisa<=3?'cuti-sisa-warn':'cuti-sisa-ok';
   var rinci=typeof rincianCutiTahun==='function'?rincianCutiTahun(k.nik,yr):{items:[]};
   var dowN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
@@ -855,7 +856,7 @@ function renderMyCuti(){
     if(it.hitung==='tidak')ket=(ket?ket+' · ':'')+'tidak potong kuota';
     return '<tr'+(it.hitung==='tidak'?' class="text-muted"':'')+'><td class="font-mono">'+fmtDate(it.tgl)+' <span class="font-10 text-muted">'+dow+'</span></td><td>'+jenis+'</td><td class="font-11">'+(ket||'&mdash;')+'</td></tr>';
   }).join('');
-  var html='<div class="card card-surface-purple"><div class="fl-between-wrap"><div><strong class="font-14 ct-purple">Saldo Cuti '+String(yr)+' - '+escapeHtml(k.nama)+'</strong></div><div class="fl gap2"><div class="text-center"><div class="font-22 fw-800 ct-purple">'+String(kuota)+'</div><div class="u-muted-10">Kuota</div></div><div class="text-center"><div class="font-22 fw-800 ct-warn">'+String(manual)+'</div><div class="u-muted-10">Cuti Manual</div></div>'+(cb>0?'<div class="text-center"><div class="font-22 fw-800 ct-purple">'+String(cb)+'</div><div class="u-muted-10">Cuti Bersama</div></div>':'')+'<div class="text-center"><div class="font-22 fw-800 '+sisaCls+'">'+String(sisa)+'</div><div class="u-muted-10">Sisa</div></div></div></div></div><div class="card"><div class="ct">Riwayat Cuti '+String(yr)+'</div>'+(rows?'<table class="sigaji-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="text-muted font-12">Belum ada cuti.</div>')+'</div>';
+  var html='<div class="card card-surface-purple"><div class="fl-between-wrap"><div><strong class="font-14 ct-purple">Saldo Cuti '+String(yr)+' - '+escapeHtml(k.nama)+'</strong></div><div class="fl gap2"><div class="text-center"><div class="font-22 fw-800 ct-purple">'+String(kuota)+'</div><div class="u-muted-10">Kuota</div></div><div class="text-center"><div class="font-22 fw-800 ct-warn">'+String(manual)+'</div><div class="u-muted-10">Cuti Manual</div></div>'+(cb>0?'<div class="text-center"><div class="font-22 fw-800 ct-purple">'+String(cb)+'</div><div class="u-muted-10">Cuti Bersama</div></div>':'')+'<div class="text-center"><div class="font-22 fw-800 '+sisaCls+'">'+String(sisa)+'</div><div class="u-muted-10">Sisa</div></div></div></div>'+sisaCatatan+'</div><div class="card"><div class="ct">Riwayat Cuti '+String(yr)+'</div>'+(rows?'<table class="sigaji-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th></tr></thead><tbody>'+rows+'</tbody></table>':'<div class="text-muted font-12">Belum ada cuti.</div>')+'</div>';
   document.getElementById('my-cuti-content').innerHTML=html;
 }
 // ── SELECTS & BACKUP ─────────────────────────────

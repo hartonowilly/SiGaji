@@ -579,27 +579,28 @@ function renderCutiRekap(){
   }
   var rows=[];
   tb.innerHTML=list.map(function(k,idx){
-    const mb=masaKerjaBulan(k);const manual=cutiManualTrackingYear(k.nik,yr);const cb=countCutiBersamaTrackingYear(yr,k.nik);const total=manual+cb;
+    const mkLbl=typeof sigajiMasaKerjaSingkat==='function'?sigajiMasaKerjaSingkat(k):(Math.floor(masaKerjaBulan(k)/12)+' thn '+masaKerjaBulan(k)%12+' bln');const manual=cutiManualTrackingYear(k.nik,yr);const cb=countCutiBersamaTrackingYear(yr,k.nik);const total=manual+cb;
     const kuota=typeof kuotaCutiKaryawan==='function'?kuotaCutiKaryawan(k,yr):(masterCuti.kuota||12);
-    const sisa=kuota-total;
+    const sisa=typeof sigajiSisaCutiAngka==='function'?sigajiSisaCutiAngka(k,yr,kuota,total):kuota-total;
+    const sisaCatatan=(typeof sigajiTahunAdaIstirahatPanjang==='function'&&sigajiTahunAdaIstirahatPanjang(k,yr)&&total>kuota)?' title="Istirahat panjang: cuti yang sudah diambil tidak menjadi utang"':'';
     const pct=kuota>0?Math.min(100,Math.round(total/kuota*100)):0;
     const sisaCls=sisa<=0?'b-err':sisa<=3?'b-warn':'b-teal';
     const act=sigajiDataAction('cuti-detail',{nik:k.nik,yr:yr,tracking:'1'})+' title="Klik: lihat tanggal cuti '+String(yr)+'"';
     rows.push('<div class="ab-mobile-card cuti-mobile-card">'
       +'<div class="ab-mobile-card-head"><div class="ab-mobile-card-meta"><h4>'+escapeHtml(k.nama)+'</h4>'
-      +'<div class="font-10 text-subtle">'+escapeHtml(k.nik)+' · '+Math.floor(mb/12)+' thn '+mb%12+' bln</div></div>'
+      +'<div class="font-10 text-subtle">'+escapeHtml(k.nik)+' · '+escapeHtml(mkLbl)+'</div></div>'
       +'<button type="button" class="btn btn-xs btn-out"'+act+'>Rincian</button></div>'
       +'<div class="ab-mobile-stats">'
       +'<span class="ab-mobile-stat is-cuti">Kuota '+kuota+'</span>'
       +'<span class="ab-mobile-stat is-warn">Pakai '+total+'</span>'
-      +'<span class="ab-mobile-stat '+(sisa<=0?'is-danger':sisa<=3?'is-warn':'is-hadir')+'">Sisa '+sisa+'</span>'
+      +'<span class="ab-mobile-stat '+(sisa<=0?'is-danger':sisa<=3?'is-warn':'is-hadir')+'"'+sisaCatatan+'>Sisa '+sisa+'</span>'
       +'</div></div>');
     return '<tr><td class="text-center fw-700 text-muted">'+(idx+1)+'</td><td>'+k.nik+'</td><td><div class="knl"'+sigajiDataAction('open-profile',{nik:k.nik})+'>'+k.nama+'</div></td>'
-      +'<td>'+Math.floor(mb/12)+'thn '+mb%12+'bln</td>'
+      +'<td>'+escapeHtml(mkLbl)+'</td>'
       +'<td>'+kuota+'</td><td><span class="bdg sigaji-money-click '+(manual>0?'b-warn':'b-gray')+'"'+act+'>'+manual+'</span></td>'
       +'<td><span class="bdg sigaji-money-click '+(cb>0?'b-pu':'b-gray')+'"'+act+'>'+cb+'</span></td>'
       +'<td><span class="bdg sigaji-money-click '+(total>kuota?'b-err':total>0?'b-warn':'b-gray')+'"'+act+'>'+total+'</span></td>'
-      +'<td><span class="bdg sigaji-money-click '+sisaCls+'"'+act+'>'+sisa+'</span></td>'
+      +'<td><span class="bdg sigaji-money-click '+sisaCls+'"'+act+'>'+sisa+'</span>'+(sisaCatatan?'<div class="font-10 text-muted">Tidak menjadi utang</div>':'')+'</td>'
       +'<td><div class="cuti-bar u-inline-block" style="width:120px"><div class="cuti-fill" style="width:'+pct+'%"></div></div> '+pct+'%</td></tr>';
   }).join('');
   if(mobCuti)mobCuti.innerHTML=rows.join('');
@@ -615,7 +616,8 @@ function detailCuti(nik,yr,tracking){
   var r=rincianCutiTahun(nik,tahun,{tracking:!!tracking});
   var kuota=typeof kuotaCutiKaryawan==='function'?kuotaCutiKaryawan(k,tahun):(masterCuti.kuota||12);
   var bawa=typeof bawaCutiTahunLalu==='function'?bawaCutiTahunLalu(k,tahun):0;
-  var sisa=kuota-r.total;
+  var sisa=typeof sigajiSisaCutiAngka==='function'?sigajiSisaCutiAngka(k,tahun,kuota,r.total):kuota-r.total;
+  var sisaCatatan=(typeof sigajiTahunAdaIstirahatPanjang==='function'&&sigajiTahunAdaIstirahatPanjang(k,tahun)&&r.total>kuota);
   var sisaCls=sisa<=0?'ct-danger':sisa<=3?'ct-warn':'ct-success';
   var dowN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'];
   var pill=function(nilai,lbl,cls){
@@ -627,7 +629,7 @@ function detailCuti(nik,yr,tracking){
     +pill(r.cb,'Cuti Bersama','ct-purple')
     +pill(r.total,'Terpakai','ct-brand')
     +pill(sisa,'Sisa',sisaCls)
-    +'</div></div>';
+    +'</div>'+(sisaCatatan?'<div class="font-11 text-muted mt-sm">Istirahat panjang menggantikan cuti tahunan tahun ini. Cuti yang sudah diambil tidak menjadi utang dan tidak dipotong dari gaji.</div>':'')+'</div>';
   if(r.items.length){
     h+='<div class="table-wrap"><table class="sigaji-table"><thead><tr><th>Tanggal</th><th>Jenis</th><th>Keterangan</th></tr></thead><tbody>';
     r.items.forEach(function(it){
