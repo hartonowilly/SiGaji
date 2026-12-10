@@ -1011,21 +1011,28 @@ function sigajiIstirahatPanjangRentang(k){
   var selesai=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
   return {mulai:mulai,selesai:selesai};
 }
+function sigajiIstirahatPanjangSejak(){return '2026-10-28';}
+function sigajiIstirahatPanjangPakaiUu(k){
+  var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
+  return !!mulai&&mulai>=sigajiIstirahatPanjangSejak();
+}
 function sigajiDalamIstirahatPanjang(k,tglIso){
+  if(!sigajiIstirahatPanjangPakaiUu(k))return false;
   var r=sigajiIstirahatPanjangRentang(k);
   var d=toIsoDate(tglIso);
   if(!r||!d)return false;
   return d>=r.mulai&&d<=r.selesai;
 }
 function sigajiTahunAdaIstirahatPanjang(k,yr){
+  if(!sigajiIstirahatPanjangPakaiUu(k))return false;
   var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
-  if(!mulai)return false;
   var y=parseInt(String(yr||''),10);
   if(!y)return false;
   return y===parseInt(mulai.slice(0,4),10);
 }
 /** Tanggal cuti jatuh sebelum mulai istirahat panjang, di tahun yang sama. */
 function sigajiCutiTetapDalamKuotaIstirahat(k,tglIso){
+  if(!sigajiIstirahatPanjangPakaiUu(k))return false;
   var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
   var d=toIsoDate(tglIso);
   if(!mulai||!d)return false;
@@ -1034,6 +1041,7 @@ function sigajiCutiTetapDalamKuotaIstirahat(k,tglIso){
 }
 /** Hari cuti kerja sebelum tanggal mulai, sampai `sampaiIso` inklusif. */
 function sigajiCutiKerjaSebelumIstirahat(nik,k,sampaiIso,idx){
+  if(!sigajiIstirahatPanjangPakaiUu(k))return 0;
   var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
   var batas=toIsoDate(sampaiIso);
   if(!mulai||!batas||!nik)return 0;

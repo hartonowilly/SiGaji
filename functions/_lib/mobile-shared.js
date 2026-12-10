@@ -592,7 +592,7 @@ function masaKerjaBulanSampaiMobile(k, sampaiIso) {
 
 function istirahatPanjangMenimpaTahun(k, yr) {
   const mulai = parseDateOnly(k && k.istirahat_panjang_mulai);
-  if (!mulai) return false;
+  if (!mulai || mulai < '2026-10-28') return false;
   const y = parseInt(String(yr || ''), 10);
   if (!y) return false;
   return y === parseInt(mulai.slice(0, 4), 10);

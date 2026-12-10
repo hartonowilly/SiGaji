@@ -319,7 +319,7 @@ const bpjsOff = {
     2026,
     0
   );
-  assertEq('portal istirahat panjang: kuota cuti tahunan 0', balIp.kuota, 0);
+  assertEq('portal sebelum 28 Okt 2026 jatah tidak dikosongkan', balIp.kuota, 12);
   const payloadLewat = {
     perusahaan: { hariKerja: 6 },
     masterCuti: { kuota: 12, carryover: 'no', hakBaru: 'langsung' },
