@@ -122,7 +122,7 @@ export default [
     },
   },
   {
-    files: ['tests/**/*.mjs', 'scripts/**/*.js', 'eslint.config.mjs'],
+    files: ['tests/**/*.mjs', 'scripts/**/*.js', 'scripts/**/*.mjs', 'eslint.config.mjs'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'module',
@@ -130,6 +130,20 @@ export default [
     },
     rules: {
       'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+    },
+  },
+  /** Callback page.evaluate berjalan di halaman SiGaji. */
+  {
+    files: ['tests/visual/**/*.mjs'],
+    languageOptions: {
+      globals: Object.assign({}, globals.browser, {
+        karyawan: 'writable',
+        periodes: 'writable',
+        absensi: 'writable',
+        perusahaan: 'readonly',
+        enterAppWithUser: 'readonly',
+        showPg: 'readonly',
+      }),
     },
   },
 ];
