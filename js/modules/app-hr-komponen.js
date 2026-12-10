@@ -100,8 +100,13 @@ function refreshSpIstirahatHint(){
   if(!el)return;
   var mulai=(document.getElementById('sp-istirahat-f')||{}).value||'';
   var masuk=(document.getElementById('sp-masuk-f')||{}).value||'';
-  if(!mulai||typeof sigajiIstirahatPanjangBelumLimaTahun!=='function'){el.textContent='';return;}
-  el.textContent=sigajiIstirahatPanjangBelumLimaTahun({masuk:masuk,istirahat_panjang_mulai:mulai})?'Peringatan: pada tanggal ini masa kerja belum 5 tahun. Tanggal tetap bisa disimpan.':'';
+  if(!mulai){el.textContent='';return;}
+  var msgs=[];
+  if(mulai<'2026-10-28')msgs.push('Peringatan: tanggal sebelum 28 Oktober 2026 tidak memakai Pasal 118. Jatah cuti tidak dikosongkan. Tanggal tetap bisa disimpan.');
+  if(typeof sigajiIstirahatPanjangBelumLimaTahun==='function'&&sigajiIstirahatPanjangBelumLimaTahun({masuk:masuk,istirahat_panjang_mulai:mulai})){
+    msgs.push('Peringatan: pada tanggal ini masa kerja belum 5 tahun. Tanggal tetap bisa disimpan.');
+  }
+  el.textContent=msgs.join(' ');
 }
 // ── SLIDE PANEL KARYAWAN (profil SDM) ──────────
 function openPanel(nik){
@@ -439,6 +444,7 @@ async function simpanKarPanel(){
   var istirahat=gv('sp-istirahat-f').trim();
   if(istirahat){
     k.istirahat_panjang_mulai=istirahat;
+    if(istirahat<'2026-10-28')toast('Peringatan: tanggal istirahat panjang sebelum 28 Oktober 2026 tidak memakai Pasal 118. Jatah cuti tidak dikosongkan. Tanggal tetap disimpan.');
     if(typeof sigajiIstirahatPanjangBelumLimaTahun==='function'&&sigajiIstirahatPanjangBelumLimaTahun({masuk:gv('sp-masuk-f'),istirahat_panjang_mulai:istirahat})){
       toast('Peringatan: masa kerja pada tanggal istirahat panjang belum 5 tahun. Tanggal tetap disimpan.');
     }

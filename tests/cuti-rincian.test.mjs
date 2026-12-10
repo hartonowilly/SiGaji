@@ -301,10 +301,11 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
     absensi: { IP: { '2026-06-02': 'alpha' } },
     periodes: [{ id: 1, nama: 'Juni 2026', start: '2026-06-01', end: '2026-06-30', bayar: '2026-06-30', status: 'aktif' }],
   });
-  assertEq('istirahat panjang: cuti tahunan tahun itu 0', pxIp.kuotaCutiDasar(karIp, 2026), 0);
-  assertEq('istirahat panjang: tahun lain tetap 12', pxIp.kuotaCutiDasar(karIp, 2025), 12);
+  assertEq('sebelum 28 Okt 2026 jatah cuti tidak dikosongkan', pxIp.kuotaCutiDasar(karIp, 2026), 12);
+  assertEq('sebelum 28 Okt 2026 tahun lain tetap 12', pxIp.kuotaCutiDasar(karIp, 2025), 12);
+  assertEq('Juni 2026 belum memakai Pasal 118', pxIp.sigajiIstirahatPanjangPakaiUu(karIp), false);
   const pot = pxIp.hitungPotonganKehadiran('IP', pxIp.periodes[0], 22, 6_000_000);
-  assertEq('istirahat panjang: alpha tidak dipotong', pot.nAlpha, 0);
+  assertEq('sebelum 28 Okt 2026 alpha tetap dihitung', pot.nAlpha, 1);
   assertEq(
     'masa kerja sampai berhenti',
     pxIp.sigajiMasaKerjaSingkat({ masuk: '2020-01-01', tgl_berhenti: '2026-03-01' }),
@@ -338,15 +339,15 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
 }
 
 {
-  const karSebelum = { nik: 'IP', masuk: '2018-01-01', gapok: 6_000_000, istirahat_panjang_mulai: '2026-09-01' };
+  const karSebelum = { nik: 'IP', masuk: '2018-01-01', gapok: 6_000_000, istirahat_panjang_mulai: '2027-09-01' };
   const pxSebelum = loadPayrollCore({
     perusahaan: { hariKerja: 6, aturan_potongan: { cuti_luar_kuota: { mode: 'prorata', nilai: 0 }, cuti_dalam_kuota: { mode: 'tidak_dipotong', nilai: 0 } } },
     masterCuti: { kuota: 12, carryover: 'no', cbPotong: false, hakBaru: 'langsung' },
     karyawan: [karSebelum],
-    absensi: { IP: { '2026-03-03': 'cuti', '2026-11-03': 'cuti' } },
+    absensi: { IP: { '2027-03-03': 'cuti', '2027-11-03': 'cuti' } },
     periodes: [
-      { id: 1, nama: 'Maret 2026', start: '2026-03-01', end: '2026-03-31', bayar: '2026-03-31', status: 'aktif' },
-      { id: 2, nama: 'November 2026', start: '2026-11-01', end: '2026-11-30', bayar: '2026-11-30', status: 'buka' },
+      { id: 1, nama: 'Maret 2027', start: '2027-03-01', end: '2027-03-31', bayar: '2027-03-31', status: 'aktif' },
+      { id: 2, nama: 'November 2027', start: '2027-11-01', end: '2027-11-30', bayar: '2027-11-30', status: 'buka' },
     ],
   });
   const potMar = pxSebelum.hitungPotonganKehadiran('IP', pxSebelum.periodes[0], 22, 6_000_000);
@@ -358,13 +359,13 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
 
 {
   const hari15 = [
-    '2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05', '2026-03-06', '2026-03-07',
-    '2026-03-09', '2026-03-10', '2026-03-11', '2026-03-12', '2026-03-13', '2026-03-14',
-    '2026-03-16', '2026-03-17', '2026-03-18',
+    '2027-03-01', '2027-03-02', '2027-03-03', '2027-03-04', '2027-03-05', '2027-03-06',
+    '2027-03-08', '2027-03-09', '2027-03-10', '2027-03-11', '2027-03-12', '2027-03-13',
+    '2027-03-15', '2027-03-16', '2027-03-17',
   ];
   const abs15 = {};
   hari15.forEach((d) => { abs15[d] = 'cuti'; });
-  const kar15 = { nik: 'IP15', masuk: '2018-01-01', gapok: 5_000_000, istirahat_panjang_mulai: '2026-09-01' };
+  const kar15 = { nik: 'IP15', masuk: '2018-01-01', gapok: 5_000_000, istirahat_panjang_mulai: '2027-09-01' };
   const px15 = loadPayrollCore({
     perusahaan: {
       hariKerja: 6,
@@ -377,19 +378,19 @@ assertEq('minggu tidak potong kuota', html.includes('tidak potong kuota'), true)
     karyawan: [kar15],
     absensi: { IP15: abs15 },
     hariLibur: [],
-    periodes: [{ id: 1, nama: 'Maret 2026', start: '2026-03-01', end: '2026-03-31', bayar: '2026-03-31', status: 'aktif' }],
+    periodes: [{ id: 1, nama: 'Maret 2027', start: '2027-03-01', end: '2027-03-31', bayar: '2027-03-31', status: 'aktif' }],
   });
-  const hk15 = px15.hariKerjaRange('2026-03-01', '2026-03-31');
+  const hk15 = px15.hariKerjaRange('2027-03-01', '2027-03-31');
   const pot15 = px15.hitungPotonganKehadiran('IP15', px15.periodes[0], hk15, 5_000_000);
-  assertEq('Maret 2026 enam hari kerja = 26', hk15, 26);
+  assertEq('Maret 2027 enam hari kerja = 27', hk15, 27);
   assertEq('15 hari sebelum istirahat: 12 dalam jatah normal', pot15.cutiDalamKuota, 12);
   assertEq('15 hari sebelum istirahat: 3 di luar kuota', pot15.cutiLuarKuota, 3);
-  assertEq('3 hari di luar kuota = 576.924', pot15.total, 576_924);
-  const catatan15 = px15.sigajiCatatanCutiIstirahat(kar15, 2026);
+  assertEq('3 hari di luar kuota dipotong', pot15.total, Math.round(5_000_000 / hk15) * 3);
+  const catatan15 = px15.sigajiCatatanCutiIstirahat(kar15, 2027);
   assertEq('catatan: 12 hari tidak menjadi utang', catatan15.indexOf('12 hari sebelum') >= 0, true);
   assertEq('catatan: 3 hari tetap dipotong', catatan15.indexOf('3 hari di luar') >= 0, true);
   const mingguan = px15.siklusMingguanHariTidakDibayar(
-    '2026-03-01', '2026-03-31', 6, {}, '2018-01-01', '', abs15,
+    '2027-03-01', '2027-03-31', 6, {}, '2018-01-01', '', abs15,
     { cuti_dalam_kuota: { mode: 'tidak_dipotong' }, cuti_luar_kuota: { mode: 'prorata' } },
     kar15
   );
