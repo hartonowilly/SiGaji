@@ -320,6 +320,17 @@ const bpjsOff = {
     0
   );
   assertEq('portal istirahat panjang: kuota cuti tahunan 0', balIp.kuota, 0);
+  const payloadLewat = {
+    perusahaan: { hariKerja: 6 },
+    masterCuti: { kuota: 12, carryover: 'no', hakBaru: 'langsung' },
+    karyawan: [{ nik: 'IP', masuk: '2018-01-01', istirahat_panjang_mulai: '2026-12-20' }],
+    hariLibur: [],
+    absensi: { IP: { '2026-03-03': 'cuti' } },
+    periodes: [],
+  };
+  const balPakai = computeCutiBalanceForYear(payloadLewat, 'IP', 2026, 0);
+  assertEq('portal sisa istirahat panjang tidak minus', balPakai.sisa, 0);
+  assertEq('portal tahun berikutnya tidak ikut kosong', computeCutiBalanceForYear(payloadLewat, 'IP', 2027, 0).kuota, 12);
 }
 
 console.log('\nAudit mobile/laporan: semua tes lulus.');

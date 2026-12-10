@@ -408,7 +408,7 @@
     var thead =
       '<th>No</th><th>Karyawan</th><th>Tipe</th><th>Tipe gaji</th>' +
       (sigajiMultiBranchEnabled() && !sigajiInBranchWorkspace() ? '<th>Lokasi</th>' : '') +
-      '<th>Dept</th><th>Jabatan</th><th>Status</th><th>PTKP</th><th>Saldo Cuti</th><th>Aksi</th>';
+      '<th>Dept</th><th>Jabatan</th><th>Masa kerja</th><th>Status</th><th>PTKP</th><th>Saldo Cuti</th><th>Aksi</th>';
     row.innerHTML = thead;
   };
 

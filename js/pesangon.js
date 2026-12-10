@@ -4,6 +4,17 @@
  * Bukan pengganti saran hukum; periksa PK/PKWT & keadaan konkret.
  */
 (function(){
+  function upahSatuHariPenggantianCuti(k,dasar,kaliHari){
+    var hari=kaliHari>0?kaliHari:25;
+    var siklus=typeof normalizeSiklusGaji==='function'?normalizeSiklusGaji(k&&k.siklus_gaji):'bulanan';
+    if(siklus==='harian'){
+      var tetap=((k&&k.tunjangan)||[]).filter(function(x){
+        return x.tipe==='tetap'||x.tipe==='tetap_no_bpjs';
+      }).reduce(function(s,x){return s+sigajiRp(x.nilai);},0);
+      return sigajiRp(k&&k.gapok)+tetap/hari;
+    }
+    return (dasar||0)/hari;
+  }
   function dasarUpahPesangon(k){
     if(!k)return 0;
     var t=(k.tunjangan||[]).filter(function(x){
@@ -54,7 +65,7 @@
       sisaCuti=Math.max(0,parseFloat(String(phk.sisa_cuti_hari))||0);
     }
     var kaliHari=(typeof perusahaan!=='undefined'&&perusahaan&&perusahaan.hariKerja===5)?21:25;
-    var uphCuti=Math.round(dasar/kaliHari*Math.max(0,sisaCuti));
+    var uphCuti=Math.round(upahSatuHariPenggantianCuti(k,dasar,kaliHari)*Math.max(0,sisaCuti));
     var fak=faktorPhk(opt,k.tgl_berhenti);
     var upAuto=0,upmkAuto=0;
     if(opt.manual){
@@ -72,7 +83,7 @@
     var pisahNominal=pisahDiisi?Math.round(sigajiRp(phk.pisah)||0):0;
     var pisahEksplisit=!!phk.pisah_diatur||pisahNominal>0;
     var pisah=pisahEksplisit?pisahNominal:0;
-    if(!pisahEksplisit&&typeof phkPakaiUu27==='function'&&phkPakaiUu27(k.tgl_berhenti)&&opt.id==='resign_30hr')pisah=dasar;
+    if(!pisahEksplisit&&typeof phkPakaiUu27==='function'&&phkPakaiUu27(k.tgl_berhenti)&&(opt.id==='resign_30hr'||opt.id==='phk_mangkir'))pisah=dasar;
     var total=up+upmk+uph+pisah;
     return{
       ok:true,dasar:dasar,mk:mk,bUp:bUp,bUpmk:bUpmk,up:up,upmk:upmk,uph:uph,pisah:pisah,total:total,
@@ -134,9 +145,10 @@
     var hb='';
     if(r.ok){
       var uuPhk=typeof phkPakaiUu27==='function'&&phkPakaiUu27(k.tgl_berhenti);
-      hb+='<div class="info-box info-amber font-11 leading-tight mb-md">Dasar upah = gaji pokok + seluruh tunjangan tetap. Pekerja harian: upah sebulan = 30 × upah sehari (Pasal 234). UPH cuti memakai hari kerja sebulan (25 atau 21). '+(uuPhk?'Sejak 28 Oktober 2026 pengali UP dan UPMK mengikuti UU 27/2026. PHK baru sah setelah putusan PHI berkekuatan hukum tetap; angka ini adalah besar hak, bukan tanggal bayar (Pasal 228).':'Sebelum 28 Oktober 2026 pengali hanya mengkali UP, UPMK tetap 1× (PP 35/2021).')+'</div>';
+      var mkLbl=(typeof sigajiMasaKerjaSingkat==='function'?sigajiMasaKerjaSingkat(k):'');
+      hb+='<div class="info-box info-amber font-11 leading-tight mb-md">Dasar upah = gaji pokok + seluruh tunjangan tetap. Pekerja harian: upah sebulan = 30 × upah sehari (Pasal 234). Uang ganti cuti pekerja harian = upah sehari; pekerja bulanan dibagi 25 atau 21. '+(uuPhk?'Sejak 28 Oktober 2026 pengali UP dan UPMK mengikuti UU 27/2026. PHK baru sah setelah putusan PHI berkekuatan hukum tetap; angka ini adalah besar hak, bukan tanggal bayar (Pasal 228).':'Sebelum 28 Oktober 2026 pengali hanya mengkali UP, UPMK tetap 1× (PP 35/2021).')+'</div>';
       hb+='<table class="w-full font-12" style="border-collapse:collapse"><tbody>';
-      hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Masa kerja</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+r.mk+' bln</td></tr>';
+      hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Masa kerja</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+(mkLbl&&mkLbl!=='—'?escapeHtml(mkLbl)+' ('+r.mk+' bln)':r.mk+' bln')+'</td></tr>';
       hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Dasar upah</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+fmt(r.dasar)+'</td></tr>';
       hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Lama UP / UPMK (bulan upah)</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+r.bUp+' / '+r.bUpmk+'</td></tr>';
       hb+='<tr><td style="padding:6px;border-bottom:1px solid var(--bd)">Pengali UP / UPMK</td><td class="text-right" style="padding:6px; border-bottom:1px solid var(--bd)">'+(r.faktor==null?'—':String(r.faktor))+' / '+(r.faktorUpmk==null?'—':String(r.faktorUpmk))+(r.opt&&r.opt.uphOnly?' <span class="ct-warn">(UP/UPMK = 0; fokus UPH)</span>':'')+'</td></tr>';

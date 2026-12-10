@@ -421,6 +421,7 @@ function fillSpPphLamaFields(k){
   fillSpPphLamaHint();
 }
 function fillSpPphLamaHint(ev){
+  try{if(typeof refreshSpMasaKerjaHint==='function')refreshSpMasaKerjaHint();if(typeof refreshSpIstirahatHint==='function')refreshSpIstirahatHint();}catch(eMk){sigajiCatchWarn("js/modules/app-migrasi-pph.js",eMk);}
   var hint=document.getElementById('sp-pph-lama-hint');
   var sdEl=document.getElementById('sp-pph-lama-sd');
   if(ev&&ev.target&&ev.target.id==='sp-pph-lama-sd'&&sdEl)sdEl.dataset.auto='';

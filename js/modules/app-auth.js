@@ -1436,6 +1436,7 @@ function toggleSpPhkWrap(){
     if(on){w.classList.remove('u-hidden');w.style.removeProperty('display');}
     else{w.classList.add('u-hidden');w.style.display='none';}
   }
+  try{if(typeof refreshSpMasaKerjaHint==='function')refreshSpMasaKerjaHint();}catch(eMk){sigajiCatchWarn("js/modules/app-auth.js",eMk);}
   if(on){
     populatePhkAlasanSelect();
     try{

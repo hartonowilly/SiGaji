@@ -73,5 +73,28 @@ assertEq(
   true
 );
 assertEq('5 jam tetap dihitung', hitungLb([{ tanggal: '2026-03-03', jam: 5 }]), 285_000);
+assertEq(
+  '8 jam hari Minggu tidak memicu batas 4 jam',
+  pxJam.peringatanLemburPasal116([{ tanggal: '2026-03-01', jam: 8 }]).length,
+  0
+);
+const campur = pxJam.peringatanLemburPasal116([
+  { tanggal: '2026-03-01', jam: 8 },
+  { tanggal: '2026-03-02', jam: 4 },
+  { tanggal: '2026-03-03', jam: 4 },
+  { tanggal: '2026-03-04', jam: 4 },
+  { tanggal: '2026-03-05', jam: 4 },
+  { tanggal: '2026-03-06', jam: 4 },
+]);
+assertEq(
+  'hari Minggu tidak disebut di peringatan harian',
+  campur.some((m) => String(m).indexOf('2026-03-01') >= 0),
+  false
+);
+assertEq(
+  '20 jam hari kerja memicu batas 18 jam seminggu',
+  campur.some((m) => String(m).indexOf('18 jam') >= 0),
+  true
+);
 
 console.log('\nLembur periode: semua tes lulus.');

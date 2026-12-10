@@ -252,7 +252,7 @@ function karRowHtml(k,no){
   const yrKar=new Date().getFullYear();
   const t=cutiTerpakai(k.nik,yrKar);
   const kuotaCut=typeof kuotaCutiKaryawan==='function'?kuotaCutiKaryawan(k,yrKar):(masterCuti.kuota||12);
-  const s=kuotaCut-t;
+  const s=typeof sigajiSisaCutiAngka==='function'?sigajiSisaCutiAngka(k,yrKar,kuotaCut,t):kuotaCut-t;
   const sCls=s<=0?'b-err':s<=3?'b-warn':'b-teal';
   const sLbl=s+'/'+kuotaCut;
   const stCls=k.status==='Tetap'?'b-ok':k.status==='Kontrak'?'b-warn':'b-gray';
@@ -267,11 +267,12 @@ function karRowHtml(k,no){
   var siklus=karSiklusGajiOf(k);
   var siklusLbl=typeof sigajiSiklusGajiLabel==='function'?sigajiSiklusGajiLabel(siklus):(siklus==='harian'?'Harian':siklus==='mingguan'?'Mingguan':'Bulanan');
   var siklusCls=siklus==='harian'?'b-teal':siklus==='mingguan'?'b-warn':'b-info';
-  var subLine=escapeHtml(k.nik)+(stop?' · berhenti '+fmtDate(stop):'');
+  var mkSingkat=typeof sigajiMasaKerjaSingkat==='function'?sigajiMasaKerjaSingkat(k):'';
+  var subLine=escapeHtml(k.nik)+(mkSingkat&&mkSingkat!=='—'?(' · '+escapeHtml(mkSingkat)):'')+(stop?' · berhenti '+fmtDate(stop):'');
   var aksi=__karListMode==='sampah'
     ?`<button class="btn btn-sm btn-p"${sigajiDataAction('restore-kar',{nik:k.nik})}>Pulihkan</button><button class="btn btn-sm btn-r"${sigajiDataAction('purge-kar',{nik:k.nik})}>Hapus permanen</button>`
     :`<button class="btn btn-sm btn-p"${sigajiDataAction('open-profile',{nik:k.nik})}>Profil</button>${tgBtn}<button class="btn btn-sm btn-r"${sigajiDataAction('delete-kar',{nik:k.nik})}>Hapus</button>`;
-  return`<tr><td class="text-center text-muted fw-700 sticky-no">${no}</td><td class="sticky-name"><div class="fl gap2 items-center"><div class="ka">${ini(k.nama)}</div><div><div class="knl"${sigajiDataAction('open-profile',{nik:k.nik})}>${escapeHtml(k.nama)} &#8599;${resignBadge}</div><div class="font-10 text-muted font-mono">${subLine}</div></div></div></td><td><span class="bdg ${tipeCls}">${escapeHtml(tipeLbl)}</span></td><td><span class="bdg ${siklusCls}">${escapeHtml(siklusLbl)}</span></td>${cabCol}<td>${escapeHtml(k.dept)}</td><td>${escapeHtml(k.jabatan)}</td><td><span class="bdg ${stCls}">${escapeHtml(k.status)}</span></td><td><span class="bdg b-info">${escapeHtml(k.ptkp)}</span></td><td>${cutiCell}</td><td><div class="fl gap1">${aksi}</div></td></tr>`;
+  return`<tr><td class="text-center text-muted fw-700 sticky-no">${no}</td><td class="sticky-name"><div class="fl gap2 items-center"><div class="ka">${ini(k.nama)}</div><div><div class="knl"${sigajiDataAction('open-profile',{nik:k.nik})}>${escapeHtml(k.nama)} &#8599;${resignBadge}</div><div class="font-10 text-muted font-mono">${subLine}</div></div></div></td><td><span class="bdg ${tipeCls}">${escapeHtml(tipeLbl)}</span></td><td><span class="bdg ${siklusCls}">${escapeHtml(siklusLbl)}</span></td>${cabCol}<td>${escapeHtml(k.dept)}</td><td>${escapeHtml(k.jabatan)}</td><td>${escapeHtml(mkSingkat||'—')}</td><td><span class="bdg ${stCls}">${escapeHtml(k.status)}</span></td><td><span class="bdg b-info">${escapeHtml(k.ptkp)}</span></td><td>${cutiCell}</td><td><div class="fl gap1">${aksi}</div></td></tr>`;
 }
 function karBukaKartu(nik){
   var prev=window.__sigajiKarOpenNik;
@@ -296,7 +297,8 @@ function karMobileCardHtml(k){
   var yrKar=new Date().getFullYear();
   var t=typeof cutiTerpakai==='function'?cutiTerpakai(k.nik,yrKar):0;
   var kuotaCut=typeof kuotaCutiKaryawan==='function'?kuotaCutiKaryawan(k,yrKar):(typeof masterCuti!=='undefined'&&masterCuti.kuota)||12;
-  var s=kuotaCut-t;
+  var s=typeof sigajiSisaCutiAngka==='function'?sigajiSisaCutiAngka(k,yrKar,kuotaCut,t):kuotaCut-t;
+  var mkSingkat=typeof sigajiMasaKerjaSingkat==='function'?sigajiMasaKerjaSingkat(k):'';
   var stCls=k.status==='Tetap'?'b-ok':k.status==='Kontrak'?'b-warn':'b-gray';
   var hpDig=String(k.hp||'').replace(/\D/g,'');
   var wa=typeof formatHPWhatsApp==='function'?formatHPWhatsApp(k.hp):'';
@@ -310,7 +312,7 @@ function karMobileCardHtml(k){
   return '<div class="hp-person-card'+(open?' is-open':'')+'" data-nik="'+escapeAttr(k.nik)+'">'
     +'<button type="button" class="hp-person-card-head"'+sigajiDataAction('invoke',{fn:'karBukaKartu',arg:k.nik})+'>'
     +'<div class="hp-person-card-meta"><div class="hp-person-name">'+escapeHtml(k.nama)+'</div>'
-    +'<div class="font-10 text-subtle">'+escapeHtml(k.nik)+' · '+escapeHtml(k.jabatan||'-')+'</div></div>'
+    +'<div class="font-10 text-subtle">'+escapeHtml(k.nik)+' · '+escapeHtml(k.jabatan||'-')+(mkSingkat&&mkSingkat!=='—'?(' · '+escapeHtml(mkSingkat)):'')+'</div></div>'
     +'<span class="bdg '+stCls+'">'+escapeHtml(k.status||'-')+'</span></button>'
     +'<div class="hp-person-card-stats">'
     +'<span class="bdg b-info">PTKP '+escapeHtml(k.ptkp||'-')+'</span>'
@@ -350,7 +352,7 @@ function renderKarBody(){
   try{if(typeof sigajiRenderLicenseQuotaUi==='function')sigajiRenderLicenseQuotaUi();}catch(eLq){sigajiCatchWarn("js/modules/app-hr.js",eLq);}
   const tb=document.getElementById('tb-kar');if(!tb)return;
   if(!list.length&&typeof sigajiEmptyState==='function'){
-    var karColspan=10+(typeof sigajiMultiBranchEnabled==='function'&&sigajiMultiBranchEnabled()&&!(typeof sigajiInBranchWorkspace==='function'&&sigajiInBranchWorkspace())?1:0);
+    var karColspan=11+(typeof sigajiMultiBranchEnabled==='function'&&sigajiMultiBranchEnabled()&&!(typeof sigajiInBranchWorkspace==='function'&&sigajiInBranchWorkspace())?1:0);
     var filtered=!!(karFilterTipe||karFilterSiklus);
     var empty=__karListMode==='sampah'
       ?sigajiEmptyState({icon:'&#128465;',title:filtered?'Tidak ada yang cocok':'Sampah kosong',desc:'Karyawan yang dihapus tersimpan 30 hari di sini, lalu dihapus permanen.'})
