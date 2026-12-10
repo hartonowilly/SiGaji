@@ -347,6 +347,9 @@ function cutiDalamMasaKerja(tglIso,nik){
 function kuotaCutiDasar(k,yr){
   var yCuti=parseInt(String(yr||''),10)||new Date().getFullYear();
   if(k&&sigajiTahunAdaIstirahatPanjang(k,yCuti))return 0;
+  return kuotaCutiDasarHitung(k,yr);
+}
+function kuotaCutiDasarHitung(k,yr){
   var base=Math.max(0,parseInt(String((typeof masterCuti!=='undefined'&&masterCuti&&masterCuti.kuota)||12),10)||12);
   var mode=String((typeof masterCuti!=='undefined'&&masterCuti&&masterCuti.hakBaru)||'langsung');
   if(!k||mode==='langsung')return base;
@@ -417,6 +420,10 @@ function bawaCutiTahunLalu(k,yr){
  */
 function kuotaCutiKaryawan(k,yr){
   return kuotaCutiDasar(k,yr)+bawaCutiTahunLalu(k,yr);
+}
+/** Jatah tahun itu seolah belum diganti istirahat panjang: dasar + sisa tahun lalu. */
+function sigajiKuotaNormalTahun(k,yr){
+  return kuotaCutiDasarHitung(k,yr)+bawaCutiTahunLalu(k,yr);
 }
 function sigajiTahunCutiDitutupPeriode(p){
   if(!p)return 0;
@@ -1017,13 +1024,50 @@ function sigajiTahunAdaIstirahatPanjang(k,yr){
   if(!y)return false;
   return y===parseInt(mulai.slice(0,4),10);
 }
-/** Cuti sebelum tanggal mulai tetap di dalam kuota, meski jatah tahun itu sudah 0. */
+/** Tanggal cuti jatuh sebelum mulai istirahat panjang, di tahun yang sama. */
 function sigajiCutiTetapDalamKuotaIstirahat(k,tglIso){
   var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
   var d=toIsoDate(tglIso);
   if(!mulai||!d)return false;
   if(parseInt(d.slice(0,4),10)!==parseInt(mulai.slice(0,4),10))return false;
   return d<mulai;
+}
+/** Hari cuti kerja sebelum tanggal mulai, sampai `sampaiIso` inklusif. */
+function sigajiCutiKerjaSebelumIstirahat(nik,k,sampaiIso,idx){
+  var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
+  var batas=toIsoDate(sampaiIso);
+  if(!mulai||!batas||!nik)return 0;
+  var y=mulai.slice(0,4);
+  var masuk=toIsoDate(k.masuk);
+  var stop=toIsoDate(k.tgl_berhenti);
+  var entries=idx?sigajiAbsensiInRange(idx,y+'-01-01',batas):Object.entries((typeof absensi!=='undefined'&&absensi&&absensi[nik])||{});
+  var n=0;
+  entries.forEach(function(ent){
+    if(ent[1]!=='cuti')return;
+    var d=toIsoDate(ent[0]);
+    if(!d||d.slice(0,4)!==y||d>=mulai||d>batas)return;
+    if(masuk&&d<masuk)return;
+    if(stop&&d>=stop)return;
+    var dow=new Date(d+'T12:00:00').getDay();
+    if(typeof isHariLiburKerja==='function'&&isHariLiburKerja(dow))return;
+    if(typeof isHL==='function'&&isHL(d))return;
+    n++;
+  });
+  return n;
+}
+function sigajiCatatanCutiIstirahat(k,yr){
+  if(!k||!sigajiTahunAdaIstirahatPanjang(k,yr))return '';
+  var mulai=toIsoDate(k.istirahat_panjang_mulai);
+  var sampai=addDaysIso(mulai,-1);
+  var sebelum=sigajiCutiKerjaSebelumIstirahat(k.nik,k,sampai);
+  var normal=sigajiKuotaNormalTahun(k,yr);
+  var lindungi=Math.min(sebelum,Math.max(0,normal));
+  var luar=Math.max(0,sebelum-Math.max(0,normal));
+  if(!lindungi&&!luar)return '';
+  var teks='';
+  if(lindungi)teks=lindungi+' hari sebelum istirahat panjang tidak menjadi utang.';
+  if(luar)teks+=(teks?' ':'')+luar+' hari di luar jatah tetap dipotong.';
+  return teks;
 }
 function sigajiIstirahatPanjangBelumLimaTahun(k){
   var mulai=toIsoDate(k&&k.istirahat_panjang_mulai);
@@ -2558,9 +2602,16 @@ function hitungPotonganKehadiran(nik,periode,hkPeriode,gapokEff,idx){
   const yr=end.getFullYear();const kuota=kuotaCutiKaryawan(kar,yr);
   const cb=(typeof countCutiBersamaUntukTahunDanPeriode==='function')?countCutiBersamaUntukTahunDanPeriode(yr,periode,nik):countCutiBersama(yr,nik);
   const totalSudahCuti=cutiManualUntukTahunDanPeriode(nik,yr,periode,idx)+cb;
+  var dalamSebelum=0;
+  if(sigajiTahunAdaIstirahatPanjang(kar,yr)&&nCutiSebelumIstirahat>0){
+    var normal=sigajiKuotaNormalTahun(kar,yr);
+    var sebelumPeriode=sigajiCutiKerjaSebelumIstirahat(nik,kar,addDaysIso(pStart,-1),idx);
+    var sisaNormal=Math.max(0,normal-sebelumPeriode);
+    dalamSebelum=Math.min(nCutiSebelumIstirahat,sisaNormal);
+  }
   const nCutiSetelah=nCuti-nCutiSebelumIstirahat;
   const kuotaSisa=Math.max(0,kuota-(totalSudahCuti-nCuti));
-  const cutiDalamKuota=nCutiSebelumIstirahat+Math.min(nCutiSetelah,kuotaSisa);const cutiLuarKuota=nCuti-cutiDalamKuota;
+  const cutiDalamKuota=dalamSebelum+Math.min(nCutiSetelah,kuotaSisa);const cutiLuarKuota=nCuti-cutiDalamKuota;
   function pot(mode,nilai,hari){if(hari<=0)return 0;switch(mode){case'tidak_dipotong':return 0;case'prorata':return Math.round(gajiHarian*hari);case'prorata_setengah':return Math.round(gajiHarian*hari*.5);case'nominal':return Math.round((nilai||0)*hari);case'persen':return Math.round(gajiHarian*(nilai||0)/100*hari);default:return 0;}}
   const pCDK=pot(ap.cuti_dalam_kuota?.mode||'tidak_dipotong',ap.cuti_dalam_kuota?.nilai||0,cutiDalamKuota);
   const pCLK=pot(ap.cuti_luar_kuota?.mode||'prorata',ap.cuti_luar_kuota?.nilai||0,cutiLuarKuota);
