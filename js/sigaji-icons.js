@@ -96,6 +96,12 @@ function sigajiNavIcon(id) {
       '/><rect x="9" y="3" width="6" height="4" rx="1" ' +
       s +
       '/></svg>',
+    cari:
+      '<svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" ' +
+      s +
+      '/><path d="M20 20l-3.5-3.5" ' +
+      s +
+      '/></svg>',
     mycuti:
       '<svg class="nav-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" ' +
       s +
@@ -125,6 +131,7 @@ var SIGAJI_LEGACY_ICON = [
   ['\uD83D\uDCBE', 'backup'],
   ['\uD83C\uDF1E', 'mycuti'],
   ['\uD83D\uDD14', 'notifikasi'],
+  ['\uD83D\uDD0D', 'cari'],
   ['\uD83C\uDFE2', 'master'],
   ['\uD83C\uDFE6', 'penggajian'],
   ['\uD83C\uDFE8', 'absensi'],
@@ -164,7 +171,8 @@ function sigajiReplaceLegacyIcons(html) {
 }
 
 function sigajiSvgNode(id) {
-  var parsed = new DOMParser().parseFromString(sigajiNavIcon(id), 'image/svg+xml');
+  var src = sigajiNavIcon(id).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  var parsed = new DOMParser().parseFromString(src, 'image/svg+xml');
   var svg = parsed.documentElement;
   if (!svg || svg.tagName.toLowerCase() === 'parsererror') return document.createTextNode('');
   return document.importNode(svg, true);
@@ -194,7 +202,7 @@ function sigajiReplaceOneEmoji(textNode) {
 function sigajiDressChromeIcons(root) {
   var scope = root && root.querySelectorAll ? root : document;
   var nodes = scope.querySelectorAll(
-    '.tab, .pt, .ct, .periode-pill, .notif-btn, .page-actions .btn, .dash-bento-toolbar .btn, .sigaji-empty-icon, .label-upper-brand'
+    '.tab, .pt, .ct, .periode-pill, .notif-btn, .top-cari-orang-ico, .page-actions .btn, .dash-bento-toolbar .btn, .sigaji-empty-icon, .label-upper-brand'
   );
   nodes.forEach(function (el) {
     if (el.dataset && el.dataset.icoDressed === '1') return;

@@ -181,11 +181,25 @@
         return a && a.status === 'pending' && a.period === p.nama;
       }).length;
     }
+    var mobReview = Number(opts.mobReview) || 0;
+    if (mobReview > 0) {
+      pushItem(out, {
+        id: 'mob-review',
+        prio: 2,
+        text: mobReview + ' absensi mobile hari ini menunggu review',
+        count: mobReview,
+        btn: 'Buka log absensi',
+        pg: 'absensi',
+        abpanel: 'abt-lokasi',
+      });
+    }
+
     if (pending > 0) {
       pushItem(out, {
         id: 'cuti',
         prio: 2,
         text: pending + ' pengajuan cuti menunggu persetujuan',
+        count: pending,
         btn: 'Buka pengajuan',
         pg: 'absensi',
         abpanel: 'abt-pengajuan',
@@ -596,12 +610,14 @@
         id: 'tutup-slip-tg',
         ok: tgOk,
         text: tgTxt,
+        count: tgBelum,
         btn: 'Buka slip',
         pg: 'slip',
       });
       out.push({
         id: 'tutup-slip-em',
         ok: emBelum === 0,
+        count: emBelum,
         text:
           emBelum === 0
             ? 'Slip email: semua terkirim (' + emSent + ')'
@@ -659,6 +675,48 @@
     goTindakanPage(item);
   };
 
+  var MOB_REVIEW_TTL_MS = 5 * 60 * 1000;
+
+  function todayIso() {
+    return new Date().toISOString().substring(0, 10);
+  }
+
+  function bolehLihatLogMobile() {
+    try {
+      if (typeof CU !== 'undefined' && CU && CU.role === 'Admin') return true;
+      return typeof canAccessSubTab === 'function' && !!canAccessSubTab('absensi', 'lokasi');
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /** Jumlah absensi mobile hari ini berstatus pending_review; dimuat diam-diam, gagal = tidak tampil. */
+  function loadMobReview(ctx) {
+    if (window.__sigajiDashMobReviewLoading) return;
+    if (typeof sigajiMobileFetch !== 'function' || typeof getCloudAccessToken !== 'function') return;
+    if (!bolehLihatLogMobile()) return;
+    var today = todayIso();
+    var mob = window.__sigajiDashMobReview;
+    if (mob && mob.date === today && Date.now() - mob.at < MOB_REVIEW_TTL_MS) return;
+    window.__sigajiDashMobReviewLoading = true;
+    Promise.resolve(getCloudAccessToken())
+      .then(function (t) {
+        if (!t) return null;
+        return sigajiMobileFetch('mobile-attendance?dashboard=1&work_date=' + encodeURIComponent(today), { method: 'GET' });
+      })
+      .then(function (j) {
+        var before = mob && mob.date === today ? mob.n : 0;
+        var n = j && j.ok && j.summary ? Number(j.summary.pending_review) || 0 : 0;
+        window.__sigajiDashMobReview = { date: today, n: n, at: Date.now() };
+        window.__sigajiDashMobReviewLoading = false;
+        if (n !== before) window.sigajiRenderDashBrief(ctx);
+      })
+      .catch(function () {
+        window.__sigajiDashMobReview = { date: today, n: 0, at: Date.now() };
+        window.__sigajiDashMobReviewLoading = false;
+      });
+  }
+
   window.sigajiRenderDashBrief = function (ctx) {
     ctx = ctx || {};
     var host = document.getElementById('dash-brief');
@@ -671,16 +729,19 @@
       window.__sigajiDashSlipMetaKey = slipKey;
       window.__sigajiDashSlipMetaLoading = false;
     }
+    var cloudOn =
+      typeof sigajiIsCloudConfigured === 'function' &&
+      sigajiIsCloudConfigured() &&
+      window.sigajiSupabase;
+    var mob = window.__sigajiDashMobReview;
     var items = window.sigajiCollectDashTindakan({
       p: p,
       list: ctx.list,
       pendingAp: ctx.pAp,
       thrAktif: ctx.thrAktif,
+      mobReview: mob && mob.date === todayIso() ? mob.n : 0,
     });
-    var cloudOn =
-      typeof sigajiIsCloudConfigured === 'function' &&
-      sigajiIsCloudConfigured() &&
-      window.sigajiSupabase;
+    if (cloudOn && p) loadMobReview(ctx);
     if (!ctx.slipMeta && !window.__sigajiDashSlipMeta && !cloudOn) {
       window.__sigajiDashSlipMeta = { offline: true };
     }
@@ -691,6 +752,8 @@
       slipMeta: ctx.slipMeta != null ? ctx.slipMeta : window.__sigajiDashSlipMeta,
     });
     window.__sigajiDashTindakan = items.concat(tutup);
+    window.__sigajiDashTindakanKey = p && p.nama;
+    if (typeof sigajiRenderPeriodTodo === 'function') sigajiRenderPeriodTodo();
 
     if (!ctx.slipMeta && !window.__sigajiDashSlipMeta && !window.__sigajiDashSlipMetaLoading && cloudOn && p && typeof loadSlipSendMetaBundle === 'function') {
       window.__sigajiDashSlipMetaLoading = true;

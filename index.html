@@ -15,25 +15,25 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap">
-<link rel="stylesheet" href="/css/sigaji-tokens.css?v=11.7.87">
-<link rel="stylesheet" href="/css/styles.css?v=11.7.87">
-<link rel="stylesheet" href="/css/ui-refresh.css?v=11.7.87">
-<link rel="stylesheet" href="/css/sigaji-utilities.css?v=11.7.87">
-<link rel="stylesheet" href="/css/sigaji-ui-enhance.css?v=11.7.87">
-<link rel="stylesheet" href="/css/sigaji-table.css?v=11.7.87">
-<link rel="stylesheet" href="/css/sigaji-components.css?v=11.7.87">
-<link rel="stylesheet" href="/css/sigaji-tema-kertas.css?v=11.7.87">
-<link rel="stylesheet" href="/css/sigaji-tema-siang.css?v=11.7.87">
-<link rel="stylesheet" href="/css/sigaji-print.css?v=11.7.87">
-<link rel="stylesheet" href="/css/sigaji-mobile-web.css?v=11.7.87">
+<link rel="stylesheet" href="/css/sigaji-tokens.css?v=11.7.88">
+<link rel="stylesheet" href="/css/styles.css?v=11.7.88">
+<link rel="stylesheet" href="/css/ui-refresh.css?v=11.7.88">
+<link rel="stylesheet" href="/css/sigaji-utilities.css?v=11.7.88">
+<link rel="stylesheet" href="/css/sigaji-ui-enhance.css?v=11.7.88">
+<link rel="stylesheet" href="/css/sigaji-table.css?v=11.7.88">
+<link rel="stylesheet" href="/css/sigaji-components.css?v=11.7.88">
+<link rel="stylesheet" href="/css/sigaji-tema-kertas.css?v=11.7.88">
+<link rel="stylesheet" href="/css/sigaji-tema-siang.css?v=11.7.88">
+<link rel="stylesheet" href="/css/sigaji-print.css?v=11.7.88">
+<link rel="stylesheet" href="/css/sigaji-mobile-web.css?v=11.7.88">
 <style>
 html,body{background:#0c1929;}
 html[data-sigaji-resume-pending="1"] #login{display:none!important}
 </style>
-<script src="/js/modules/app-api-shim.js?v=11.7.87"></script>
+<script src="/js/modules/app-api-shim.js?v=11.7.88"></script>
 </head>
 <body>
-<script src="/js/modules/app-boot-resume.js?v=11.7.87"></script>
+<script src="/js/modules/app-boot-resume.js?v=11.7.88"></script>
 <!-- LOGIN -->
 <div id="login">
 <div class="login-bg-deco" aria-hidden="true"></div>
@@ -136,34 +136,48 @@ html[data-sigaji-resume-pending="1"] #login{display:none!important}
     <button type="button" class="nav-drawer-btn" id="nav-drawer-btn" aria-label="Buka menu modul" aria-expanded="false" aria-controls="sidebar-wrap" data-sigaji-action="nav-drawer">&#9776;</button>
     <img class="topbar-logo-img" id="topbar-logo">
     <span class="alogo" id="topbar-nama">&#9670; SiGaji</span>
-    <button class="periode-pill" data-sigaji-action="invoke" data-fn="showPg" data-arg="master" title="Buka Master Periode Gaji">&#128197; <span id="top-periode">-</span></button>
+    <button class="periode-pill" id="top-periode-pill" data-sigaji-action="invoke" data-fn="showPg" data-arg="master" title="Buka Master Periode Gaji"><span class="periode-pill-dot" aria-hidden="true"></span><span id="top-periode">-</span><span class="periode-pill-state" id="top-periode-state"></span></button>
     <button type="button" id="btn-cari-orang" class="top-cari-orang" data-sigaji-action="invoke" data-fn="sigajiCmdkOpen" title="Cari karyawan (Ctrl+K)">
       <span class="top-cari-orang-ico" aria-hidden="true">&#128269;</span>
       <span class="top-cari-orang-lbl">Cari karyawan…</span>
       <kbd class="top-cari-orang-kbd">Ctrl+K</kbd>
     </button>
     <span id="sigaji-cabang-topbar" class="sigaji-cabang-topbar u-hidden"></span>
-    <span class="sigaji-build-chip" id="sigaji-build-chip" title="Versi deploy (SIGAJI_BUILD)"></span>
     <span class="sync-status" id="sync-status" aria-live="polite"></span>
     <span class="save-ind" id="save-ind"></span>
-    <button type="button" class="btn btn-xs btn-out sigaji-pwa-reload" data-sigaji-action="invoke" data-fn="sigajiReloadApp" title="Muat ulang halaman">Muat ulang</button>
   </div>
   <div class="tl topbar-theme-wrap fl gap1 items-center">
-    <select id="ui-pref-density" class="toolbar-select ui-pref-sel" title="Kepadatan: Longgar = lebih lapang; Rapat = lebih banyak baris di layar" data-sigaji-action="pref" data-key="density">
-      <option value="comfortable">Longgar</option>
-      <option value="compact">Rapat</option>
-    </select>
-    <select id="ui-pref-theme" class="toolbar-select ui-pref-sel" title="Terang = kaca (blur, sudut bulat). Gelap = padat tanpa kaca. Warna PT = kantor: sudut siku, garis tegas, kop warna perusahaan. Buku Kas = kertas krem, judul serif. Siang = sage tenang, teal, tanpa blur." data-sigaji-action="pref" data-key="theme">
-      <option value="light">Terang · Kaca</option>
-      <option value="dark">Gelap · Padat</option>
-      <option value="brand">PT · Kantor</option>
-      <option value="kertas">Buku Kas · Kertas</option>
-      <option value="siang">Siang · Tenang</option>
-    </select>
-    <button type="button" class="btn btn-xs btn-out" data-sigaji-action="invoke" data-fn="sigajiProductTourStart" data-bool="1" title="Tur produk">?</button>
-    <button class="notif-btn" data-sigaji-action="invoke" data-fn="showPg" data-arg="notifikasi">&#128276;<span class="ndot" id="ndot"></span></button>
-    <div class="av" id="uav">A</div>
-    <div><div class="uname" id="uname">-</div><span class="rbadge" id="urbadge">-</span></div>
+    <button class="notif-btn" data-sigaji-action="invoke" data-fn="showPg" data-arg="notifikasi" aria-label="Notifikasi">&#128276;<span class="ndot" id="ndot"></span></button>
+    <div class="topbar-profile" id="topbar-profile">
+      <button type="button" class="topbar-profile-btn" id="topbar-profile-btn" aria-haspopup="true" aria-expanded="false" aria-controls="topbar-profile-menu" data-sigaji-action="invoke" data-fn="sigajiProfileMenuToggle" title="Profil, tampilan, dan versi">
+        <span class="av" id="uav">A</span>
+        <span class="topbar-profile-id"><span class="uname" id="uname">-</span><span class="rbadge" id="urbadge">-</span></span>
+        <span class="topbar-profile-caret" aria-hidden="true">&#9662;</span>
+      </button>
+      <div class="topbar-profile-menu" id="topbar-profile-menu" role="menu" aria-label="Menu profil" hidden>
+        <label class="topbar-menu-field">Tampilan
+          <select id="ui-pref-theme" class="toolbar-select ui-pref-sel" title="Terang = kaca (blur, sudut bulat). Gelap = padat tanpa kaca. Warna PT = kantor: sudut siku, garis tegas, kop warna perusahaan. Buku Kas = kertas krem, judul serif. Siang = sage tenang, teal, tanpa blur." data-sigaji-action="pref" data-key="theme">
+            <option value="light">Terang · Kaca</option>
+            <option value="dark">Gelap · Padat</option>
+            <option value="brand">PT · Kantor</option>
+            <option value="kertas">Buku Kas · Kertas</option>
+            <option value="siang">Siang · Tenang</option>
+          </select>
+        </label>
+        <label class="topbar-menu-field">Kepadatan
+          <select id="ui-pref-density" class="toolbar-select ui-pref-sel" title="Kepadatan: Longgar = lebih lapang; Rapat = lebih banyak baris di layar" data-sigaji-action="pref" data-key="density">
+            <option value="comfortable">Longgar</option>
+            <option value="compact">Rapat</option>
+          </select>
+        </label>
+        <div class="topbar-menu-sep" role="separator"></div>
+        <button type="button" class="topbar-menu-item" role="menuitem" data-sigaji-action="invoke" data-fn="sigajiProfileMenuRun" data-arg="tour">Tur produk</button>
+        <button type="button" class="topbar-menu-item" role="menuitem" data-sigaji-action="invoke" data-fn="sigajiReloadApp" title="Muat ulang halaman">Muat ulang</button>
+        <div class="topbar-menu-ver">Versi <span class="sigaji-build-chip" id="sigaji-build-chip" title="Versi deploy (SIGAJI_BUILD)"></span></div>
+        <div class="topbar-menu-sep" role="separator"></div>
+        <button type="button" class="topbar-menu-item topbar-menu-danger" role="menuitem" data-sigaji-action="invoke" data-fn="sigajiProfileMenuRun" data-arg="logout">Keluar</button>
+      </div>
+    </div>
     <button class="btn btn-sm btn-out topbar-logout" data-sigaji-action="invoke" data-fn="doLogout">Keluar</button>
   </div>
 </div>
@@ -211,20 +225,18 @@ html[data-sigaji-resume-pending="1"] #login{display:none!important}
 </nav>
 <div class="main-column">
 <div class="content">
-<div class="period-chrome" id="period-chrome">
-<div id="period-timeline-bar" class="period-timeline-bar" role="navigation" aria-label="Timeline periode gaji"></div>
+<div class="period-chrome period-strip" id="period-chrome">
 <div class="period-sticky-bar is-hidden" id="period-sticky-bar" role="region" aria-label="Periode gaji aktif">
   <div class="period-sticky-main">
-    <span class="period-sticky-label">Periode gaji aktif</span>
     <strong id="period-sticky-name">-</strong>
     <span class="period-sticky-meta" id="period-sticky-range">-</span>
     <span class="period-sticky-meta" id="period-sticky-bayar">-</span>
-  </div>
-  <div class="period-sticky-side">
     <span class="period-sticky-chip" id="period-sticky-lock"></span>
     <span class="period-sticky-chip" id="period-sticky-days"></span>
   </div>
+  <div class="period-todo" id="period-todo" aria-label="Perlu keputusan periode ini"></div>
 </div>
+<div id="period-timeline-bar" class="period-timeline-bar" role="navigation" aria-label="Timeline periode gaji"></div>
 </div>
 
 <!-- DASHBOARD -->
@@ -481,7 +493,7 @@ html[data-sigaji-resume-pending="1"] #login{display:none!important}
       <summary class="btn btn-sm btn-out">Lainnya</summary>
       <div class="page-more-menu">
         <button class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="showPg" data-arg="simulasi" title="Sandbox naik gaji / tunjangan">Simulasi</button>
-        <button class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="sinkronSnapshotPeriodeDariMaster" title="HATI-HATI: timpa gapok/tunjangan periode aktif dengan data Master Karyawan">Ambil dari Master</button>
+        <button class="btn btn-sm btn-danger-out" data-sigaji-action="invoke" data-fn="sinkronSnapshotPeriodeDariMaster" title="HATI-HATI: timpa gapok/tunjangan periode aktif dengan data Master Karyawan">Ambil dari Master</button>
         <button class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="exportExcelRekapBayar" title="Transfer bank vs petty cash untuk akunting">Excel rekap bayar</button>
         <button class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="exportExcelDaftarRekening" title="Format daftar transfer bank">Excel daftar rekening</button>
         <button class="btn btn-sm btn-out" data-sigaji-action="invoke" data-fn="openConverterBankModal" title="Converter EXCEL (.xlsm bermakro) untuk upload massal transfer bank">Converter transfer bank</button>
@@ -1863,60 +1875,60 @@ html[data-sigaji-resume-pending="1"] #login{display:none!important}
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script src="/js/vendor/jspdf.umd.min.js"></script>
 <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
-<script src="/js/sigaji-save-file.js?v=11.7.87"></script>
-<script src="/js/constants.js?v=11.7.87"></script>
-<script src="/js/pajak-aturan.js?v=11.7.87"></script>
-<script src="/js/sigaji-icons.js?v=11.7.87"></script>
-<script src="/js/sigaji-ui.js?v=11.7.87"></script>
-<script src="/js/sigaji-dom.js?v=11.7.87"></script>
-<script src="/js/sigaji-api.js?v=11.7.87"></script>
-<script src="/js/karyawan-tipe.js?v=11.7.87"></script>
-<script src="/js/siklus-bayar.js?v=11.7.87"></script>
-<script src="/js/storage-idb.js?v=11.7.87"></script>
-<script src="/js/storage.js?v=11.7.87"></script>
-<script src="/js/ptkp.js?v=11.7.87"></script>
-<script src="/js/modules/app-globals.js?v=11.7.87"></script>
-<script src="/js/modules/app-core.js?v=11.7.87"></script>
-<script src="/js/modules/app-access.js?v=11.7.87"></script>
-<script src="/js/modules/app-auth.js?v=11.7.87"></script>
-<script src="/js/modules/app-sys.js?v=11.7.87"></script>
-<script src="/js/modules/app-hr.js?v=11.7.87"></script>
-<script src="/js/modules/app-hr-komponen.js?v=11.7.87"></script>
-<script src="/js/modules/app-hr-gaji-tpl.js?v=11.7.87"></script>
-<script src="/js/modules/app-hr-payroll.js?v=11.7.87"></script>
-<script src="/js/modules/app-hr-tunjvar.js?v=11.7.87"></script>
-<script src="/js/modules/app-slip.js?v=11.7.87"></script>
-<script src="/js/modules/app-reports.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-converter-bank.js?v=11.7.87"></script>
-<script src="/js/modules/ebupot-export.js?v=11.7.87"></script>
-<script src="/js/modules/bpjs-export.js?v=11.7.87"></script>
-<script src="/js/modules/app-absensi.js?v=11.7.87"></script>
-<script src="/js/modules/app-mobile.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-hrd-ux.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-payroll-insights.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-features-v2.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-product-v3.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-dash-brief.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-sim-thr-pesangon.js?v=11.7.87"></script>
-<script src="/js/periode-pola.js?v=11.7.87"></script>
-<script src="/js/modules/app-master.js?v=11.7.87"></script>
-<script src="/js/modules/app-migrasi-pph.js?v=11.7.87"></script>
-<script src="/js/pwa-history.js?v=11.7.87"></script>
-<script src="/js/modules/app-shell.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-ui-polish.js?v=11.7.87"></script>
-<script src="/js/modules/sigaji-cabang.js?v=11.7.87"></script>
-<script src="/js/pesangon.js?v=11.7.87"></script>
-<script src="/js/payroll-worker-host.js?v=11.7.87"></script>
-<script src="/js/config.js?v=11.7.87"></script>
+<script src="/js/sigaji-save-file.js?v=11.7.88"></script>
+<script src="/js/constants.js?v=11.7.88"></script>
+<script src="/js/pajak-aturan.js?v=11.7.88"></script>
+<script src="/js/sigaji-icons.js?v=11.7.88"></script>
+<script src="/js/sigaji-ui.js?v=11.7.88"></script>
+<script src="/js/sigaji-dom.js?v=11.7.88"></script>
+<script src="/js/sigaji-api.js?v=11.7.88"></script>
+<script src="/js/karyawan-tipe.js?v=11.7.88"></script>
+<script src="/js/siklus-bayar.js?v=11.7.88"></script>
+<script src="/js/storage-idb.js?v=11.7.88"></script>
+<script src="/js/storage.js?v=11.7.88"></script>
+<script src="/js/ptkp.js?v=11.7.88"></script>
+<script src="/js/modules/app-globals.js?v=11.7.88"></script>
+<script src="/js/modules/app-core.js?v=11.7.88"></script>
+<script src="/js/modules/app-access.js?v=11.7.88"></script>
+<script src="/js/modules/app-auth.js?v=11.7.88"></script>
+<script src="/js/modules/app-sys.js?v=11.7.88"></script>
+<script src="/js/modules/app-hr.js?v=11.7.88"></script>
+<script src="/js/modules/app-hr-komponen.js?v=11.7.88"></script>
+<script src="/js/modules/app-hr-gaji-tpl.js?v=11.7.88"></script>
+<script src="/js/modules/app-hr-payroll.js?v=11.7.88"></script>
+<script src="/js/modules/app-hr-tunjvar.js?v=11.7.88"></script>
+<script src="/js/modules/app-slip.js?v=11.7.88"></script>
+<script src="/js/modules/app-reports.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-converter-bank.js?v=11.7.88"></script>
+<script src="/js/modules/ebupot-export.js?v=11.7.88"></script>
+<script src="/js/modules/bpjs-export.js?v=11.7.88"></script>
+<script src="/js/modules/app-absensi.js?v=11.7.88"></script>
+<script src="/js/modules/app-mobile.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-hrd-ux.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-payroll-insights.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-features-v2.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-product-v3.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-dash-brief.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-sim-thr-pesangon.js?v=11.7.88"></script>
+<script src="/js/periode-pola.js?v=11.7.88"></script>
+<script src="/js/modules/app-master.js?v=11.7.88"></script>
+<script src="/js/modules/app-migrasi-pph.js?v=11.7.88"></script>
+<script src="/js/pwa-history.js?v=11.7.88"></script>
+<script src="/js/modules/app-shell.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-ui-polish.js?v=11.7.88"></script>
+<script src="/js/modules/sigaji-cabang.js?v=11.7.88"></script>
+<script src="/js/pesangon.js?v=11.7.88"></script>
+<script src="/js/payroll-worker-host.js?v=11.7.88"></script>
+<script src="/js/config.js?v=11.7.88"></script>
 <script src="/js/vendor/supabase.js?v=2.105.4"></script>
-<script src="/js/cloud-branding.js?v=11.7.87"></script>
-<script src="/js/cloud-roles.js?v=11.7.87"></script>
-<script src="/js/cloud-delta.js?v=11.7.87"></script>
-<script src="/js/outbox.js?v=11.7.87"></script>
-<script src="/js/cloud-tables.js?v=11.7.87"></script>
-<script src="/js/cloud-sync.js?v=11.7.87"></script>
-<script src="/js/modules/app-boot.js?v=11.7.87"></script>
-<script src="/js/sigaji-events.js?v=11.7.87"></script>
-<script src="/js/pwa-install.js?v=11.7.87"></script>
+<script src="/js/cloud-branding.js?v=11.7.88"></script>
+<script src="/js/cloud-roles.js?v=11.7.88"></script>
+<script src="/js/cloud-delta.js?v=11.7.88"></script>
+<script src="/js/outbox.js?v=11.7.88"></script>
+<script src="/js/cloud-tables.js?v=11.7.88"></script>
+<script src="/js/cloud-sync.js?v=11.7.88"></script>
+<script src="/js/modules/app-boot.js?v=11.7.88"></script>
+<script src="/js/sigaji-events.js?v=11.7.88"></script>
+<script src="/js/pwa-install.js?v=11.7.88"></script>
 </body>
 </html>

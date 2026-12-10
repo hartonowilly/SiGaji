@@ -138,14 +138,15 @@
       node.innerHTML = '';
       return;
     }
+    var dot = '<span class="sync-dot" aria-hidden="true"></span>';
     if (state === 'pending') {
-      node.innerHTML = '&#8635; Menyinkronkan…' + (n ? ' <span class="sync-count">' + escapeHtml(String(n)) + '</span>' : '');
-      if (n) node.title = perubahanLabel(n);
+      node.innerHTML = dot + '<span class="sync-lbl">Menyinkronkan…</span>' + (n ? ' <span class="sync-count">' + escapeHtml(String(n)) + '</span>' : '');
+      node.title = 'Menyinkronkan ke cloud' + (n ? ' — ' + perubahanLabel(n) : '');
       return;
     }
     if (state === 'synced') {
-      node.innerHTML = '&#9729; Cloud tersimpan';
-      if (detail) node.title = detail;
+      node.innerHTML = dot + '<span class="sync-lbl">Cloud tersimpan</span>';
+      node.title = 'Cloud tersimpan' + (detail ? ' — ' + detail : '');
       _syncHideT = setTimeout(function () {
         if (node.dataset.state === 'synced') {
           window.sigajiSetSyncStatus('idle');
@@ -154,21 +155,23 @@
       return;
     }
     if (state === 'error') {
-      var short = detail ? String(detail).slice(0, 48) : '';
       node.innerHTML =
-        '&#9888; ' +
+        dot +
+        '<span class="sync-lbl">' +
         (n ? escapeHtml(perubahanLabel(n)) : 'Gagal sync') +
-        (short ? ' — ' + escapeHtml(short) : '') +
+        '</span>' +
         ' <button type="button" class="sync-retry-btn" data-sigaji-action="invoke" data-fn="sigajiRetryCloudSync">Coba lagi</button>';
-      node.title = detail || '';
+      node.title = 'Gagal sync' + (detail ? ' — ' + detail : '');
       return;
     }
     if (n) {
       // Tidak sedang mengunggah, tetapi masih ada yang menunggu (mis. offline / awan belum siap).
       node.dataset.state = 'queued';
       node.innerHTML =
-        '&#9203; ' +
+        dot +
+        '<span class="sync-lbl">' +
         escapeHtml(perubahanLabel(n)) +
+        '</span>' +
         ' <button type="button" class="sync-retry-btn" data-sigaji-action="invoke" data-fn="sigajiRetryCloudSync">Kirim</button>';
       node.title = 'Tersimpan di perangkat ini; akan dikirim ke awan saat koneksi tersedia.';
       return;
@@ -252,6 +255,119 @@
     });
   };
 
+  function profileMenuSet(open) {
+    var menu = el('topbar-profile-menu');
+    var btn = el('topbar-profile-btn');
+    if (!menu) return;
+    if (open) menu.removeAttribute('hidden');
+    else menu.setAttribute('hidden', '');
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  window.sigajiProfileMenuToggle = function () {
+    var menu = el('topbar-profile-menu');
+    if (!menu) return;
+    profileMenuSet(menu.hasAttribute('hidden'));
+  };
+
+  window.sigajiProfileMenuClose = function () {
+    profileMenuSet(false);
+  };
+
+  window.sigajiProfileMenuRun = function (what) {
+    profileMenuSet(false);
+    if (what === 'tour' && typeof sigajiProductTourStart === 'function') sigajiProductTourStart(true);
+    else if (what === 'logout' && typeof doLogout === 'function') doLogout();
+  };
+
+  document.addEventListener('click', function (ev) {
+    var menu = el('topbar-profile-menu');
+    if (!menu || menu.hasAttribute('hidden')) return;
+    var wrap = el('topbar-profile');
+    if (wrap && wrap.contains(ev.target)) return;
+    profileMenuSet(false);
+  });
+  document.addEventListener('keydown', function (ev) {
+    if (ev.key !== 'Escape') return;
+    var menu = el('topbar-profile-menu');
+    if (!menu || menu.hasAttribute('hidden')) return;
+    profileMenuSet(false);
+    var btn = el('topbar-profile-btn');
+    if (btn) btn.focus();
+  });
+
+  var TODO_CHIP_MAX = 4;
+
+  var TODO_PRIO = { 'mob-review': 1, cuti: 2, 'tutup-slip-tg': 3, 'tutup-slip-em': 3, 'tutup-masuk': 4, 'tutup-resign': 4 };
+
+  function todoPrio(id) {
+    if (String(id).indexOf('anom-') === 0) return 0;
+    return TODO_PRIO[id] || 9;
+  }
+
+  function todoCount(it) {
+    if (!it) return 0;
+    if (typeof it.count === 'number') return it.count;
+    if (it.people && it.people.length) return it.people.length;
+    return 1;
+  }
+
+  /** Ringkasan keputusan periode aktif di strip periode — memakai daftar yang sudah dikumpulkan dashboard. */
+  window.sigajiPeriodTodoChips = function (items) {
+    var anom = 0;
+    var anomId = '';
+    var chips = [];
+    (items || []).forEach(function (it) {
+      if (!it || !it.id) return;
+      if (it.id.indexOf('anom-') === 0) {
+        anom += todoCount(it);
+        if (!anomId) anomId = it.id;
+        return;
+      }
+      if (it.id === 'mob-review') {
+        chips.push({ id: it.id, n: todoCount(it), label: 'absen mobile perlu review', tone: 'warn' });
+      } else if (it.id === 'cuti') {
+        chips.push({ id: it.id, n: todoCount(it), label: 'cuti menunggu', tone: 'warn' });
+      } else if ((it.id === 'tutup-slip-tg' || it.id === 'tutup-slip-em') && !it.ok && !it.pending && typeof it.count === 'number' && it.count > 0) {
+        chips.push({ id: it.id, n: it.count, label: it.id === 'tutup-slip-tg' ? 'slip Telegram belum' : 'slip email belum', tone: 'info' });
+      } else if ((it.id === 'tutup-masuk' || it.id === 'tutup-resign') && it.people && it.people.length) {
+        chips.push({ id: it.id, n: it.people.length, label: it.id === 'tutup-masuk' ? 'masuk (prorata)' : 'berhenti (prorata)', tone: 'info' });
+      }
+    });
+    if (anom > 0) chips.push({ id: anomId, n: anom, label: 'anomali gaji', tone: 'warn' });
+    chips.sort(function (a, b) {
+      return todoPrio(a.id) - todoPrio(b.id);
+    });
+    return chips.slice(0, TODO_CHIP_MAX);
+  };
+
+  window.sigajiRenderPeriodTodo = function () {
+    var host = el('period-todo');
+    if (!host) return;
+    var p = typeof PA === 'function' ? PA() : null;
+    var key = p && p.nama;
+    if (!key || window.__sigajiDashTindakanKey !== key) {
+      host.innerHTML = '';
+      return;
+    }
+    var chips = window.sigajiPeriodTodoChips(window.__sigajiDashTindakan || []);
+    host.innerHTML = chips
+      .map(function (c) {
+        return (
+          '<button type="button" class="period-todo-chip is-' +
+          c.tone +
+          '" data-sigaji-action="invoke" data-fn="sigajiDashGoTindakan" data-arg="' +
+          escapeHtml(c.id) +
+          '"><strong>' +
+          escapeHtml(String(c.n)) +
+          '</strong> ' +
+          escapeHtml(c.label) +
+          '</button>'
+        );
+      })
+      .join('');
+  };
+
   window.sigajiUpdatePeriodStickyBar = function () {
     var bar = el('period-sticky-bar');
     if (!bar || typeof PA !== 'function') return;
@@ -268,12 +384,14 @@
     var daysEl = el('period-sticky-days');
     var topPer = el('top-periode');
     if (topPer) topPer.textContent = p.nama;
+    var pill = el('top-periode-pill');
+    var pillState = el('top-periode-state');
+    if (pill) pill.classList.toggle('is-locked', !!p.snapshot_locked);
+    if (pillState) pillState.textContent = p.snapshot_locked ? 'Terkunci' : 'Aktif';
     document.querySelectorAll('.pst-periode').forEach(function (node) {
       node.textContent = p.nama;
     });
-    document.querySelectorAll('.pst-periode').forEach(function (node) {
-      node.textContent = p.nama;
-    });
+    window.sigajiRenderPeriodTodo();
     if (nameEl) nameEl.textContent = p.nama;
     if (rangeEl) {
       rangeEl.textContent =
@@ -290,15 +408,15 @@
     // sehingga chip selalu menampilkan "Dapat diedit" meski periode terkunci.
     var locked = !!p.snapshot_locked;
     if (lockEl) {
-      lockEl.textContent = locked ? '\uD83D\uDD12 Snapshot terkunci' : '\u270E Dapat diedit';
+      lockEl.textContent = locked ? 'Terkunci' : 'Dapat diedit';
       lockEl.className = 'period-sticky-chip ' + (locked ? 'is-lock' : 'is-edit');
     }
     if (daysEl) {
-      var hP = Math.max(
-        0,
-        Math.ceil((new Date(p.bayar) - Date.now()) / 86400000)
-      );
-      daysEl.textContent = hP + ' hari menuju bayar';
+      var hP = Math.ceil((new Date(p.bayar) - Date.now()) / 86400000);
+      if (isNaN(hP)) daysEl.textContent = '';
+      else if (hP < 0) daysEl.textContent = 'Bayar lewat ' + Math.abs(hP) + ' hari';
+      else if (hP === 0) daysEl.textContent = 'Bayar hari ini';
+      else daysEl.textContent = hP + ' hari menuju bayar';
     }
     if (p.thr_aktif && daysEl) {
       daysEl.textContent += ' · THR ' + (p.thr_nama || '');
