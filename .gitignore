@@ -12,5 +12,7 @@ _archive/
 
 # Dependensi & artefak lokal
 node_modules/
+tests/visual/out/
+tests/visual/.font-cache/
 .DS_Store
 Thumbs.db

@@ -132,7 +132,7 @@ assert(
   })
 );
 await page.evaluate(function () {
-  sigajiSetUiPref('theme', 'light');
+  sigajiSetUiPref('theme', 'brand');
 });
 
 /* 2. Halaman utama tanpa error konsol */

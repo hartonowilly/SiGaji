@@ -15,6 +15,8 @@
     "test:cuti": "node tests/cuti-tracking.test.mjs",
     "test:converter": "node tests/converter-bank.test.mjs",
     "test:e2e": "node tests/e2e-smoke.mjs",
+    "test:visual": "node tests/visual/screenshot.mjs",
+    "test:visual:update": "node tests/visual/screenshot.mjs --update",
     "test:all": "node tests/run-payroll-tests.mjs && node tests/cuti-tracking.test.mjs && node tests/converter-bank.test.mjs",
     "lint": "eslint js tests --no-warn-ignored",
     "lint:ratchet": "node scripts/lint-ratchet.js",
@@ -31,6 +33,9 @@
     "@eslint/js": "^9.28.0",
     "eslint": "^9.28.0",
     "globals": "^16.2.0",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.65.2",
+    "pngjs": "^7.0.0",
     "typescript": "^5.8.3"
   },
   "dependencies": {
