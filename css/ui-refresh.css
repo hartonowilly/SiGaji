@@ -48,6 +48,7 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.2);
   background: rgba(255, 255, 255, 0.98);
   backdrop-filter: blur(12px);
+  animation: sigajiLoginIn 0.55s var(--ease) both;
 }
 .llogo {
   text-align: center;
@@ -90,6 +91,7 @@ body {
   border-color: var(--color-slate-200);
   padding: 11px 14px;
   font-size: 0.9rem;
+  min-height: 40px;
 }
 .fg input:focus,
 .fg select:focus {
@@ -163,6 +165,7 @@ body {
   /* Sidebar sendiri TIDAK scroll; hanya daftar menu (#nav-dynamic) yang scroll. */
   overflow: hidden;
   justify-content: flex-start;
+  color: var(--sidebar-fg-muted);
 }
 /* Daftar menu mengambil sisa ruang & scroll halus bila menu lebih panjang dari layar */
 #nav-dynamic {
@@ -185,9 +188,6 @@ body {
   margin-top: 0.4rem;
   padding-top: 0.4rem;
   border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-.sidebar {
-  color: var(--sidebar-fg-muted);
 }
 .nsec {
   font-weight: 700;
@@ -281,6 +281,8 @@ body {
   margin-bottom: 1.1rem;
   box-shadow: var(--shadow-sm);
   background: var(--surface);
+  border-radius: var(--ux-card-radius);
+  transition: box-shadow var(--ux-transition), border-color var(--ux-transition);
 }
 .ct {
   display: flex;
@@ -313,6 +315,7 @@ body {
   box-shadow: var(--shadow-sm);
   position: relative;
   overflow: visible;
+  transition: transform var(--ux-transition), box-shadow var(--ux-transition);
 }
 .sc-kpi::before {
   display: none;
@@ -417,6 +420,9 @@ body {
   border: 1px solid rgba(255, 255, 255, 0.12);
   position: relative;
   overflow: hidden;
+}
+.dash-hero {
+  border-radius: var(--ux-card-radius);
 }
 .dash-hero::before {
   content: '';
@@ -531,6 +537,7 @@ tbody tr:last-child td {
   width: fit-content;
   max-width: 100%;
   flex-wrap: wrap;
+  scroll-snap-type: x proximity;
 }
 .tab {
   cursor: pointer;
@@ -543,6 +550,10 @@ tbody tr:last-child td {
   font-size: 0.8rem;
   color: var(--color-slate-500);
   transition: all 0.15s var(--ease);
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 8px 8px 0 0;
 }
 .tab:hover {
   color: var(--blue);
@@ -577,6 +588,7 @@ tbody tr:last-child td {
   margin-bottom: .65rem;
   border-left-width: 4px;
   font-size: 0.82rem;
+  border-radius: 10px;
 }
 .bdg {
   display: inline-block;
@@ -584,6 +596,7 @@ tbody tr:last-child td {
   font-weight: 600;
   font-size: 0.68rem;
   border-radius: 999px;
+  letter-spacing: 0.02em;
 }
 
 /* Forms in slide panel */
@@ -686,6 +699,8 @@ tbody tr:last-child td {
   font-size: 0.85rem;
   padding: 12px 18px;
   border: 1px solid rgba(255, 255, 255, 0.15);
+  transform: translateY(12px);
+  transition: opacity 0.3s var(--ease), transform 0.35s var(--ease);
 }
 
 /* PPh box */
@@ -832,6 +847,10 @@ button:focus-visible,
 }
 .page-actions {
   flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
 }
 
 /* Login — form & footer */
@@ -946,9 +965,6 @@ button:focus-visible,
 }
 
 /* Logo login — entrance */
-.lbox-premium {
-  animation: sigajiLoginIn 0.55s var(--ease) both;
-}
 @keyframes sigajiLoginIn {
   from {
     opacity: 0;
@@ -1138,13 +1154,11 @@ tbody tr:hover td {
 }
 
 /* Toast — slide up */
-.toast9 {
-  transform: translateY(12px);
-  transition: opacity 0.3s var(--ease), transform 0.35s var(--ease);
-}
-.toast9.show {
+.toast9.show,
+#toast.show {
   opacity: 1;
   transform: translateY(0);
+  animation: ux-toast-in 0.28s ease;
 }
 
 /* Modal backdrop */
