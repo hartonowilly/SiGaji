@@ -3108,9 +3108,6 @@ html:not(.sigaji-mobile-nav) .topbar-logout { display: none; }
 }
 
 /* ══ Angka uang: digit rata di semua tema ══ */
-td.num,
-th.num,
-td.cell-money,
 td.cell-neto,
 td.cell-deduction,
 .sigaji-table-foot td,

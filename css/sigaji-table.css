@@ -11,6 +11,7 @@
 }
 
 .sigaji-table thead,
+.content .table-wrap thead,
 .content .table-wrap table thead,
 .sigaji-slip-send-scroll table thead,
 .max-h-slip-table table thead {
@@ -68,10 +69,16 @@
 }
 
 .sigaji-table th,
+.content .table-wrap th,
 .content .table-wrap table th {
   background: var(--table-head-bg);
   color: var(--table-head-color);
   border-bottom: 1px solid var(--table-head-border);
+  font-size: 0.64rem;
+  letter-spacing: 0.07em;
+  padding: 11px 14px;
+  font-weight: 700;
+  text-transform: uppercase;
 }
 
 .sigaji-table td,
