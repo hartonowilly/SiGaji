@@ -1,0 +1,178 @@
+/**
+ * Laporkan deklarasi CSS yang selalu kalah: properti sama, selektor identik, konteks @media sama,
+ * di aturan yang dimuat lebih belakang (urutan <link> index.template.html).
+ * Fallback di aturan yang sama dan nilai modern (color-mix, svh, :has, ...) tidak dihitung mati.
+ *
+ *   node scripts/css-dead-decl.mjs                  laporan
+ *   node scripts/css-dead-decl.mjs --apply          buang (lalu wajib cek tests/visual)
+ *   node scripts/css-dead-decl.mjs --files=styles   batasi file sumber
+ */
+import fs from 'node:fs';
+
+const ORDER = ['sigaji-tokens', 'styles', 'ui-refresh', 'sigaji-utilities', 'sigaji-ui-enhance', 'sigaji-table', 'sigaji-components', 'sigaji-tema-kertas', 'sigaji-tema-siang', 'sigaji-print', 'sigaji-mobile-web'];
+const APPLY = process.argv.includes('--apply');
+const ONLY = (process.argv.find((a) => a.startsWith('--files=')) || '').slice(8).split(',').filter(Boolean);
+const MODERN = /color-mix|\b\d*\.?\d+(s|d|l)v[hwib]\b|\bs?d?vh\b|:has\(|@container|light-dark|oklch|oklab/;
+
+function skipComment(t, i) { const e = t.indexOf('*/', i + 2); return e < 0 ? t.length : e + 2; }
+function skipString(t, i) { const q = t[i]; i++; while (i < t.length && t[i] !== q) i += t[i] === '\\' ? 2 : 1; return i + 1; }
+function matchBrace(t, i) {
+  let d = 0;
+  while (i < t.length) {
+    const c = t[i];
+    if (c === '/' && t[i + 1] === '*') { i = skipComment(t, i); continue; }
+    if (c === '"' || c === "'") { i = skipString(t, i); continue; }
+    if (c === '{') d++;
+    else if (c === '}') { d--; if (d === 0) return i; }
+    i++;
+  }
+  throw new Error('unbalanced');
+}
+function leadLen(p) {
+  let k = 0;
+  for (;;) {
+    while (k < p.length && /\s/.test(p[k])) k++;
+    if (p.startsWith('/*', k)) { k = p.indexOf('*/', k + 2) + 2; continue; }
+    return k;
+  }
+}
+function splitTop(p, ch) {
+  const out = [];
+  let d = 0, s = 0;
+  for (let i = 0; i < p.length; i++) {
+    const c = p[i];
+    if (c === '"' || c === "'") { i = skipString(p, i) - 1; continue; }
+    if (c === '/' && p[i + 1] === '*') { i = skipComment(p, i) - 1; continue; }
+    if (c === '(' || c === '[') d++;
+    else if (c === ')' || c === ']') d--;
+    else if (c === ch && d === 0) { out.push([s, i]); s = i + 1; }
+  }
+  out.push([s, p.length]);
+  return out;
+}
+const norm = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').trim().replace(/"/g, "'").replace(/\s+/g, ' ').replace(/\s*([>+~,])\s*/g, '$1');
+
+// rules: {file, text, selStart, open, close, sels, at, decls:[{prop,val,imp,from,to}]}
+const rules = [];
+const texts = {};
+function walk(f, t, start, end, at) {
+  let s = start, i = start;
+  while (i < end) {
+    const c = t[i];
+    if (c === '/' && t[i + 1] === '*') { i = skipComment(t, i); continue; }
+    if (c === '"' || c === "'") { i = skipString(t, i); continue; }
+    if (c === ';') { s = i + 1; i++; continue; }
+    if (c === '{') {
+      const j = matchBrace(t, i);
+      const pre = t.slice(s, i);
+      const ll = leadLen(pre);
+      const head = norm(pre.slice(ll));
+      if (head.startsWith('@')) {
+        if (/^@(media|supports|layer)/.test(head)) walk(f, t, i + 1, j, at + '|' + head);
+      } else {
+        const body = t.slice(i + 1, j);
+        const decls = [];
+        if (!body.includes('{')) {
+          for (const [a, b] of splitTop(body, ';')) {
+            const raw = body.slice(a, b);
+            const m = raw.match(/^\s*([-\w]+)\s*:\s*([\s\S]*?)\s*$/);
+            if (!m) continue;
+            const ls = raw.length - raw.trimStart().length;
+            decls.push({ prop: m[1].toLowerCase(), val: m[2], imp: /!\s*important\s*$/i.test(m[2]), from: i + 1 + a + ls, to: i + 1 + b });
+          }
+        }
+        rules.push({ file: f, selStart: s + ll, open: i, close: j, sels: splitTop(head, ',').map(([a, b]) => head.slice(a, b)), at, decls });
+      }
+      s = j + 1; i = j + 1;
+      continue;
+    }
+    i++;
+  }
+}
+for (const f of ORDER) {
+  const p = 'css/' + f + '.css';
+  texts[f] = fs.readFileSync(p, 'utf8');
+  walk(f, texts[f], 0, texts[f].length, '');
+}
+
+// index: at|sel|prop -> list of {ri, imp}
+const idx = new Map();
+rules.forEach((r, ri) => r.decls.forEach((d) => r.sels.forEach((s) => {
+  const k = r.at + '§' + s + '§' + d.prop;
+  if (!idx.has(k)) idx.set(k, []);
+  idx.get(k).push({ ri, imp: d.imp, val: d.val });
+})));
+
+const dead = [];
+rules.forEach((r, ri) => {
+  if (ONLY.length && !ONLY.includes(r.file)) return;
+  r.decls.forEach((d) => {
+    if (r.decls.filter((x) => x.prop === d.prop).length > 1) return;
+    if (/^--/.test(d.prop)) return;
+    const winners = [];
+    const ok = r.sels.every((s) => {
+      const later = idx.get(r.at + '§' + s + '§' + d.prop).filter((x) => x.ri > ri && (x.imp || !d.imp));
+      if (!later.length) return false;
+      if (later.some((x) => MODERN.test(x.val) && !MODERN.test(d.val))) return false;
+      winners.push(rules[later[later.length - 1].ri].file + ' ' + s);
+      return true;
+    });
+    if (ok) dead.push({ r, d, winners });
+  });
+});
+
+const byFile = {};
+for (const x of dead) {
+  const line = texts[x.r.file].slice(0, x.d.from).split('\n').length;
+  console.log(x.r.file + ':' + line + '  ' + x.r.sels.join(', ').slice(0, 90) + ' { ' + x.d.prop + ': ' + x.d.val.slice(0, 60) + ' }' + (x.r.at ? '  @' + x.r.at.slice(1, 50) : '') + '  -> ' + [...new Set(x.winners.map((w) => w.split(' ')[0]))].join(','));
+  (byFile[x.r.file] = byFile[x.r.file] || []).push(x);
+}
+console.log('\n' + dead.length + ' deklarasi mati');
+
+if (APPLY) {
+  for (const [f, list] of Object.entries(byFile)) {
+    let t = texts[f];
+    const edits = [];
+    const perRule = new Map();
+    list.forEach((x) => { if (!perRule.has(x.r)) perRule.set(x.r, []); perRule.get(x.r).push(x.d); });
+    for (const [r, ds] of perRule) {
+      if (ds.length === r.decls.length && !t.slice(r.open + 1, r.close).replace(/\/\*[\s\S]*?\*\//g, '').includes('{')) {
+        let a = r.selStart; while (a > 0 && (t[a - 1] === ' ' || t[a - 1] === '\t')) a--;
+        const lineStart = a === 0 || t[a - 1] === '\n';
+        if (!lineStart) a = r.selStart;
+        let b = r.close + 1; while (t[b] === ' ' || t[b] === '\t') b++;
+        if (t[b] === '\r') b++;
+        if (t[b] === '\n' && lineStart) b++; else b = r.close + 1;
+        edits.push([a, b]);
+      } else {
+        for (const d of ds) {
+          let a = d.from, b = d.to;
+          if (t[b] === ';') b++;
+          let a2 = a; while (a2 > 0 && (t[a2 - 1] === ' ' || t[a2 - 1] === '\t')) a2--;
+          let b2 = b; while (t[b2] === ' ' || t[b2] === '\t') b2++;
+          if ((a2 === 0 || t[a2 - 1] === '\n') && (t[b2] === '\n' || t[b2] === '\r')) { a = a2; b = b2 + (t[b2] === '\r' ? 2 : 1); }
+          else { while (t[b] === ' ') b++; }
+          edits.push([a, b]);
+        }
+      }
+    }
+    edits.sort((x, y) => x[0] - y[0]);
+    const merged = [];
+    for (const e of edits) {
+      const last = merged[merged.length - 1];
+      if (last && e[0] <= last[1]) last[1] = Math.max(last[1], e[1]);
+      else merged.push([...e]);
+    }
+    for (const e of merged) {
+      if (t[e[1]] === '}') {
+        let p = e[0];
+        while (p > 0 && (t[p - 1] === ' ' || t[p - 1] === '\t')) p--;
+        if (t[p - 1] === ';') e[0] = p - 1;
+      }
+      if ((e[0] === 0 || t[e[0] - 1] === '\n') && (t[e[1]] === '\r' || t[e[1]] === '\n')) e[1] += t[e[1]] === '\r' ? 2 : 1;
+    }
+    for (const [a, b] of merged.reverse()) t = t.slice(0, a) + t.slice(b);
+    fs.writeFileSync('css/' + f + '.css', t);
+    console.log('ditulis', f, edits.length, 'edit');
+  }
+}
