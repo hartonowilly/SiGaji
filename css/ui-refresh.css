@@ -432,15 +432,9 @@ body {
   border-collapse: separate;
   border-spacing: 0;
 }
-.content .table-wrap thead,
-.sigaji-table thead {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-}
-.content .table-wrap th,
-.sigaji-table th,
 th {
+  text-align: left;
+  white-space: nowrap;
   background: var(--table-head-bg);
   font-size: 0.64rem;
   letter-spacing: 0.07em;
@@ -454,6 +448,7 @@ td {
   padding: 11px 14px;
   border-bottom: 1px solid var(--table-cell-border);
   font-size: 0.82rem;
+  vertical-align: middle;
 }
 tbody tr {
   transition: background 0.12s;

@@ -47,10 +47,7 @@ body{font-family:var(--font,'Segoe UI',system-ui,sans-serif);background:var(--bg
 .sl{font-size:9px;color:var(--ink-subtle);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px}
 .sv{font-size:20px;font-weight:800;color:var(--blue)}
 table{width:100%;border-collapse:collapse;font-size:12px}
-th{text-align:left;padding:7px 10px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;color:var(--muted);border-bottom:2px solid var(--bd);white-space:nowrap}
-td{padding:8px 10px;border-bottom:1px solid var(--row-border);vertical-align:middle}
 tr:last-child td{border-bottom:none}
-tr:hover td{background:var(--row-hover)}
 .ka{width:28px;height:28px;border-radius:50%;background:var(--color-primary-subtle);color:var(--blue);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;flex-shrink:0}
 .knl{color:var(--blue);font-weight:700;cursor:pointer}.knl:hover{text-decoration:underline}
 .bdg{display:inline-block;padding:2px 7px;border-radius:20px;font-size:10px;font-weight:700}
