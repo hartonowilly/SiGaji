@@ -60,6 +60,7 @@ const norm = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').trim().replace(/"/g, "'")
 
 // rules: {file, text, selStart, open, close, sels, at, decls:[{prop,val,imp,from,to}]}
 const rules = [];
+const keyframes = [];
 const texts = {};
 function walk(f, t, start, end, at) {
   let s = start, i = start;
@@ -75,15 +76,16 @@ function walk(f, t, start, end, at) {
       const head = norm(pre.slice(ll));
       if (head.startsWith('@')) {
         if (/^@(media|supports|layer)/.test(head)) walk(f, t, i + 1, j, at + '|' + head);
+        const kf = head.match(/^@((?:-webkit-)?keyframes)\s+(\S+)/);
+        if (kf) keyframes.push({ file: f, key: at + '§' + kf[1] + ' ' + kf[2], name: kf[2], selStart: s + ll, close: j });
       } else {
         const body = t.slice(i + 1, j);
         const decls = [];
         if (!body.includes('{')) {
           for (const [a, b] of splitTop(body, ';')) {
-            const raw = body.slice(a, b);
-            const m = raw.match(/^\s*([-\w]+)\s*:\s*([\s\S]*?)\s*$/);
+            const ls = leadLen(body.slice(a, b));
+            const m = body.slice(a + ls, b).match(/^([-\w]+)\s*:\s*([\s\S]*?)\s*$/);
             if (!m) continue;
-            const ls = raw.length - raw.trimStart().length;
             decls.push({ prop: m[1].toLowerCase(), val: m[2], imp: /!\s*important\s*$/i.test(m[2]), from: i + 1 + a + ls, to: i + 1 + b });
           }
         }
@@ -123,37 +125,65 @@ rules.forEach((r, ri) => {
       winners.push(rules[later[later.length - 1].ri].file + ' ' + s);
       return true;
     });
-    if (ok) dead.push({ r, d, winners });
+    if (ok) dead.push({ r, d, why: '-> ' + [...new Set(winners.map((w) => w.split(' ')[0]))].join(',') });
   });
 });
+
+// Custom property yang tidak pernah dibaca: tidak ada var(--x) di CSS dan namanya tidak muncul di JS/HTML.
+function sources(p) {
+  if (!fs.existsSync(p)) return [];
+  if (fs.statSync(p).isFile()) return /\.(m?js|html)$/.test(p) ? [fs.readFileSync(p, 'utf8')] : [];
+  return fs.readdirSync(p).flatMap((n) => (n === 'node_modules' ? [] : sources(p + '/' + n)));
+}
+const appText = ['js', 'mobile', 'index.template.html', 'sw.js'].flatMap(sources).join('\n');
+const used = new Set();
+for (const t of Object.values(texts)) for (const m of t.matchAll(/var\(\s*(--[\w-]+)/g)) used.add(m[1]);
+rules.forEach((r) => {
+  if (ONLY.length && !ONLY.includes(r.file)) return;
+  r.decls.forEach((d) => {
+    if (/^--/.test(d.prop) && !used.has(d.prop) && !appText.includes(d.prop)) dead.push({ r, d, why: 'tidak pernah dipakai' });
+  });
+});
+
+// @keyframes dengan nama sama: yang terakhir menang utuh.
+const deadKf = keyframes.filter((k, i) => (!ONLY.length || ONLY.includes(k.file)) && keyframes.some((o, j) => j > i && o.key === k.key));
 
 const byFile = {};
 for (const x of dead) {
   const line = texts[x.r.file].slice(0, x.d.from).split('\n').length;
-  console.log(x.r.file + ':' + line + '  ' + x.r.sels.join(', ').slice(0, 90) + ' { ' + x.d.prop + ': ' + x.d.val.slice(0, 60) + ' }' + (x.r.at ? '  @' + x.r.at.slice(1, 50) : '') + '  -> ' + [...new Set(x.winners.map((w) => w.split(' ')[0]))].join(','));
-  (byFile[x.r.file] = byFile[x.r.file] || []).push(x);
+  console.log(x.r.file + ':' + line + '  ' + x.r.sels.join(', ').slice(0, 90) + ' { ' + x.d.prop + ': ' + x.d.val.slice(0, 60) + ' }' + (x.r.at ? '  @' + x.r.at.slice(1, 50) : '') + '  ' + x.why);
+  (byFile[x.r.file] = byFile[x.r.file] || { decls: [], kf: [] }).decls.push(x);
 }
-console.log('\n' + dead.length + ' deklarasi mati');
-if (CHECK && dead.length) {
-  console.error('css-dead: deklarasi di atas selalu ditimpa aturan yang lebih belakang. Buang (npm run css:dead -- --apply) lalu cek npm run test:visual.');
+for (const k of deadKf) {
+  console.log(k.file + ':' + texts[k.file].slice(0, k.selStart).split('\n').length + '  @keyframes ' + k.name + '  -> didefinisikan ulang di belakang');
+  (byFile[k.file] = byFile[k.file] || { decls: [], kf: [] }).kf.push(k);
+}
+const totalDead = dead.length + deadKf.length;
+console.log('\n' + totalDead + ' deklarasi mati');
+if (CHECK && totalDead) {
+  console.error('css-dead: deklarasi di atas tidak pernah berpengaruh. Buang (npm run css:dead -- --apply) lalu cek npm run test:visual.');
   process.exit(1);
 }
 
+function wholeBlock(t, selStart, close) {
+  let a = selStart; while (a > 0 && (t[a - 1] === ' ' || t[a - 1] === '\t')) a--;
+  const lineStart = a === 0 || t[a - 1] === '\n';
+  if (!lineStart) a = selStart;
+  let b = close + 1; while (t[b] === ' ' || t[b] === '\t') b++;
+  if (t[b] === '\r') b++;
+  if (t[b] === '\n' && lineStart) b++; else b = close + 1;
+  return [a, b];
+}
+
 if (APPLY) {
-  for (const [f, list] of Object.entries(byFile)) {
+  for (const [f, { decls: list, kf }] of Object.entries(byFile)) {
     let t = texts[f];
-    const edits = [];
+    const edits = kf.map((k) => wholeBlock(t, k.selStart, k.close));
     const perRule = new Map();
-    list.forEach((x) => { if (!perRule.has(x.r)) perRule.set(x.r, []); perRule.get(x.r).push(x.d); });
+    list.forEach((x) => { if (!perRule.has(x.r)) perRule.set(x.r, []); if (!perRule.get(x.r).includes(x.d)) perRule.get(x.r).push(x.d); });
     for (const [r, ds] of perRule) {
       if (ds.length === r.decls.length && !t.slice(r.open + 1, r.close).replace(/\/\*[\s\S]*?\*\//g, '').includes('{')) {
-        let a = r.selStart; while (a > 0 && (t[a - 1] === ' ' || t[a - 1] === '\t')) a--;
-        const lineStart = a === 0 || t[a - 1] === '\n';
-        if (!lineStart) a = r.selStart;
-        let b = r.close + 1; while (t[b] === ' ' || t[b] === '\t') b++;
-        if (t[b] === '\r') b++;
-        if (t[b] === '\n' && lineStart) b++; else b = r.close + 1;
-        edits.push([a, b]);
+        edits.push(wholeBlock(t, r.selStart, r.close));
       } else {
         for (const d of ds) {
           let a = d.from, b = d.to;
@@ -179,7 +209,7 @@ if (APPLY) {
         while (p > 0 && (t[p - 1] === ' ' || t[p - 1] === '\t')) p--;
         if (t[p - 1] === ';') e[0] = p - 1;
       }
-      if ((e[0] === 0 || t[e[0] - 1] === '\n') && (t[e[1]] === '\r' || t[e[1]] === '\n')) e[1] += t[e[1]] === '\r' ? 2 : 1;
+      if ((e[0] === 0 || t[e[0] - 1] === '\n') && t[e[1] - 1] !== '\n' && (t[e[1]] === '\r' || t[e[1]] === '\n')) e[1] += t[e[1]] === '\r' ? 2 : 1;
     }
     for (const [a, b] of merged.reverse()) t = t.slice(0, a) + t.slice(b);
     fs.writeFileSync('css/' + f + '.css', t);

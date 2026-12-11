@@ -8,7 +8,6 @@
   --font-serif: 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'Cascadia Mono', Consolas, monospace;
 
-  --siang-bg: #f4f6f2;
   --siang-wash: #e7eee8;
   --siang-surface: #ffffff;
   --siang-ink: #1a2332;
@@ -21,7 +20,6 @@
   --siang-sage: #4d7c5a;
 
   --wh: var(--siang-surface);
-  --bg: var(--siang-bg);
   --content-bg: var(--siang-wash);
   --color-bg-content: var(--siang-wash);
   --tx: var(--siang-ink);
@@ -49,7 +47,6 @@
   --on-primary: #ffffff;
 
   --sidebar: #24312c;
-  --sidebar-fg: #d7e4dc;
   --sidebar-fg-muted: #93a89c;
   --sidebar-fg-hover: #f1f7f3;
   --sidebar-fg-active: #99f6e4;
@@ -62,7 +59,6 @@
 
   --shadow-sm: 0 1px 2px rgba(26, 35, 50, 0.05);
   --shadow-card: 0 1px 2px rgba(26, 35, 50, 0.06);
-  --shadow-topbar: none;
 }
 
 [data-theme='siang'] body,

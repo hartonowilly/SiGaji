@@ -60,7 +60,31 @@ function refDir() {
   }
   const cfg = path.join(ROOT, 'js', 'config.js');
   if (fs.existsSync(cfg)) fs.copyFileSync(cfg, path.join(dir, 'js', 'config.js'));
+  pruneOldRefs(dir);
   return { dir: dir, sha: sha };
+}
+
+/** Hapus worktree ref lama buatan skrip ini. Tanpa --force: worktree yang diubah manual dibiarkan. */
+function pruneOldRefs(keep) {
+  const list = execFileSync('git', ['worktree', 'list', '--porcelain'], { cwd: ROOT, encoding: 'utf8' });
+  const old = list
+    .split(/\r?\n/)
+    .filter(function (l) {
+      return l.startsWith('worktree ');
+    })
+    .map(function (l) {
+      return path.resolve(l.slice(9));
+    })
+    .filter(function (p) {
+      return /^sigaji-style-ref-[0-9a-f]+$/.test(path.basename(p)) && p !== path.resolve(keep);
+    });
+  old.forEach(function (p) {
+    try {
+      execFileSync('git', ['worktree', 'remove', p], { cwd: ROOT, stdio: 'ignore' });
+    } catch {
+      console.log('style-diff: worktree lama tidak dihapus (ada perubahan): ' + p);
+    }
+  });
 }
 
 async function openApp(browser, port, theme, vp) {
