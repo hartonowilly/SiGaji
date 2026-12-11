@@ -6,6 +6,7 @@
  *   npm run test:visual:style                     bandingkan dengan origin/master
  *   npm run test:visual:style -- --ref=HEAD~1     ref lain
  *   npm run test:visual:style -- --pseudo=hover   paksa :hover di semua .btn
+ *   npm run test:visual:style -- --ignore-vars    abaikan custom property (--x)
  *
  * Ref di-checkout sebagai git worktree di folder temp (dipakai ulang per commit).
  */
@@ -25,6 +26,8 @@ const arg = function (name, def) {
 };
 const REF = arg('ref', 'origin/master');
 const PSEUDO = arg('pseudo', '');
+/** Lewati custom property (--x): berguna saat token sengaja diubah, agar yang terlihat hanya efek render. */
+const IGNORE_VARS = process.argv.includes('--ignore-vars');
 const PAGES = ['dashboard', 'karyawan', 'penggajian', 'slip', 'master', 'absensi', 'kompgaji', 'laporan', 'users', 'thr', 'lembur', 'simulasi'];
 const FIXED_NOW = new Date('2026-10-20T09:00:00+07:00');
 const SKIP_SEL = '#save-ind,#sync-status,#toast,.sigaji-toast-item,.sigaji-toast';
@@ -69,7 +72,7 @@ async function openApp(browser, port, theme, vp) {
   const page = await ctx.newPage();
   await page.clock.setFixedTime(FIXED_NOW);
   await page.goto('http://127.0.0.1:' + port + '/?e2e=1', { waitUntil: 'load' });
-  await page.evaluate(function (skipSel) {
+  await page.evaluate(function ([skipSel, ignoreVars]) {
     var st = document.createElement('style');
     st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
     document.head.appendChild(st);
@@ -113,6 +116,7 @@ async function openApp(browser, port, theme, vp) {
         var parts = [];
         for (var i = 0; i < cs.length; i++) {
           if (/^(transition|animation)/.test(cs[i])) continue;
+          if (ignoreVars && cs[i].startsWith('--')) continue;
           parts.push(cs[i] + ':' + cs.getPropertyValue(cs[i]));
         }
         ['::before', '::after'].forEach(function (pseudo) {
@@ -135,7 +139,7 @@ async function openApp(browser, port, theme, vp) {
       window.__styleEls = all;
       return hashes;
     };
-  }, SKIP_SEL);
+  }, [SKIP_SEL, IGNORE_VARS]);
   return { ctx: ctx, page: page, cdp: null };
 }
 
