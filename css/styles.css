@@ -25,17 +25,10 @@ body{font-family:var(--font,'Segoe UI',system-ui,sans-serif);background:var(--bg
 .chip-login{display:inline-block;padding:3px 10px;background:var(--color-primary-subtle);color:var(--blue);border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;margin:2px;border:none;font-family:inherit}
 /* App-shell: tinggi fluid (100dvh/svh). JS hanya set --sigaji-app-height px saat keyboard mobile. */
 #app{display:none;width:100%;max-width:100%;height:var(--sigaji-app-height,100dvh);max-height:var(--sigaji-app-height,100dvh);flex-direction:column;overflow:hidden}
-.topbar{background:var(--wh);border-bottom:1px solid var(--bd);padding:0 1.25rem;height:var(--sigaji-topbar-h,58px);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;z-index:100;box-shadow:0 1px 4px rgba(0,0,0,.06);min-width:0}
 .tl{display:flex;align-items:center;gap:.65rem}
 .topbar-logo-img{max-height:34px;max-width:90px;object-fit:contain;display:none;border-radius:4px}
-.alogo{font-size:17px;font-weight:800;color:var(--blue);letter-spacing:-.5px}
-.periode-pill{padding:4px 12px;background:var(--bll);color:var(--blue);border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid var(--color-primary-border)}
-.save-ind{font-size:10px;color:var(--gr);font-weight:700}
-.notif-btn{position:relative;background:none;border:none;cursor:pointer;font-size:17px;padding:5px;border-radius:8px}.notif-btn:hover{background:var(--color-surface-muted)}
 .ndot{position:absolute;top:3px;right:3px;width:7px;height:7px;background:#e24b4a;border-radius:50%;display:none}.ndot.on{display:block}
-.av{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:var(--on-primary,var(--wh));background:var(--blue);flex-shrink:0}
 .uname{font-size:12px;font-weight:700}
-.rbadge{font-size:10px;padding:2px 7px;border-radius:20px;font-weight:700;background:var(--bll);color:var(--blue)}
 .layout{display:flex;flex:1;min-height:0;min-width:0;width:100%}
 .sidebar{width:var(--sigaji-sidebar-w,200px);background:var(--sidebar);padding:.6rem 0;flex-shrink:0;min-height:0;display:flex;flex-direction:column;justify-content:space-between;overflow-y:auto}
 .nsec{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:1.2px;color:var(--muted);padding:.7rem 1rem .3rem}
@@ -186,7 +179,7 @@ html.sigaji-nav-open,html.sigaji-nav-open body{overflow:hidden;touch-action:none
 .btn,.ni,.notif-btn,.periode-pill,.nav-drawer-btn{-webkit-tap-highlight-color:rgba(26,86,160,.15)}
 html.sigaji-mobile-nav .nav-drawer-btn{
   display:flex;align-items:center;justify-content:center;width:44px;height:44px;min-width:44px;min-height:44px;
-  margin-right:2px;border:none;background:var(--color-primary-subtle);color:var(--color-primary);border-radius:10px;font-size:22px;line-height:1;
+  margin-right:2px;border:1px solid var(--color-blue-200);background:linear-gradient(135deg,var(--color-blue-50),var(--color-blue-100));color:var(--color-primary);border-radius:10px;font-size:22px;line-height:1;
   cursor:pointer;flex-shrink:0;font-family:inherit;position:relative;z-index:2;touch-action:manipulation;
   -webkit-user-select:none;user-select:none;-webkit-appearance:none;appearance:none
 }

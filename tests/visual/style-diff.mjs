@@ -6,7 +6,9 @@
  *   npm run test:visual:style                     bandingkan dengan origin/master
  *   npm run test:visual:style -- --ref=HEAD~1     ref lain
  *   npm run test:visual:style -- --pseudo=hover   paksa :hover di semua .btn
+ *       --pseudo-sel=".btn,.ni"                   elemen lain yang dipaksa (default .btn)
  *   npm run test:visual:style -- --ignore-vars    abaikan custom property (--x)
+ *   npm run test:visual:style -- --viewports=desktop,tablet,hp   (default desktop,hp)
  *
  * Ref di-checkout sebagai git worktree di folder temp (dipakai ulang per commit).
  */
@@ -26,8 +28,15 @@ const arg = function (name, def) {
 };
 const REF = arg('ref', 'origin/master');
 const PSEUDO = arg('pseudo', '');
+const PSEUDO_SEL = arg('pseudo-sel', '.btn');
 /** Lewati custom property (--x): berguna saat token sengaja diubah, agar yang terlihat hanya efek render. */
 const IGNORE_VARS = process.argv.includes('--ignore-vars');
+const VIEWPORTS = {
+  desktop: { viewport: { width: 1280, height: 800 } },
+  tablet: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
+  hp: { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true },
+};
+const VP_LIST = arg('viewports', 'desktop,hp').split(',');
 const PAGES = ['dashboard', 'karyawan', 'penggajian', 'slip', 'master', 'absensi', 'kompgaji', 'laporan', 'users', 'thr', 'lembur', 'simulasi'];
 const FIXED_NOW = new Date('2026-10-20T09:00:00+07:00');
 const SKIP_SEL = '#save-ind,#sync-status,#toast,.sigaji-toast-item,.sigaji-toast';
@@ -53,11 +62,7 @@ function refDir() {
 }
 
 async function openApp(browser, port, theme, vp) {
-  const ctx = await browser.newContext(
-    vp === 'hp'
-      ? { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, serviceWorkers: 'block' }
-      : { viewport: { width: 1280, height: 800 }, serviceWorkers: 'block' }
-  );
+  const ctx = await browser.newContext(Object.assign({ serviceWorkers: 'block' }, VIEWPORTS[vp]));
   await ctx.addInitScript(function (t) {
     localStorage.setItem('sigaji_ui_prefs', JSON.stringify({ theme: t, density: 'comfortable' }));
   }, theme);
@@ -175,7 +180,7 @@ async function snapshot(app) {
     await app.cdp.send('CSS.enable');
   }
   const doc = await app.cdp.send('DOM.getDocument', { depth: -1 });
-  const { nodeIds } = await app.cdp.send('DOM.querySelectorAll', { nodeId: doc.root.nodeId, selector: '.btn' });
+  const { nodeIds } = await app.cdp.send('DOM.querySelectorAll', { nodeId: doc.root.nodeId, selector: PSEUDO_SEL });
   const force = async function (list) {
     for (const nodeId of nodeIds) {
       try {
@@ -223,7 +228,7 @@ let total = 0;
 try {
   const combos = [];
   ['brand', 'kertas', 'siang'].forEach(function (t) {
-    ['desktop', 'hp'].forEach(function (v) {
+    VP_LIST.forEach(function (v) {
       combos.push([t, v]);
     });
   });
@@ -281,10 +286,10 @@ try {
 }
 
 const secs = Math.round((Date.now() - t0) / 1000);
-const what = PSEUDO ? ' (:' + PSEUDO + ' dipaksa di semua .btn)' : '';
+const what = PSEUDO ? ' (:' + PSEUDO + ' dipaksa di ' + PSEUDO_SEL + ')' : '';
 if (total) {
   console.log(report.join('\n'));
   console.error('\nstyle-diff vs ' + REF + ' (' + ref.sha + ')' + what + ': ' + total + ' beda. * = penyebab (bukan sekadar geometri). ' + secs + ' dtk');
   process.exit(1);
 }
-console.log('style-diff vs ' + REF + ' (' + ref.sha + ')' + what + ': computed style semua elemen identik — 3 tema × desktop/HP × ' + PAGES.length + ' halaman. ' + secs + ' dtk');
+console.log('style-diff vs ' + REF + ' (' + ref.sha + ')' + what + ': computed style semua elemen identik — 3 tema × ' + VP_LIST.join('/') + ' × ' + PAGES.length + ' halaman. ' + secs + ' dtk');
