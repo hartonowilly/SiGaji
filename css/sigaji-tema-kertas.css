@@ -42,9 +42,7 @@
   --kertas-indigo-border: #bcb2d6;
 
   --wh: var(--kertas-surface);
-  --bg: var(--kertas-bg);
   --content-bg: var(--kertas-bg);
-  --color-bg: var(--kertas-bg);
   --color-bg-content: var(--kertas-bg);
   --surface: var(--kertas-surface);
   --surface-2: var(--kertas-surface-2);
@@ -60,17 +58,14 @@
   --ink-muted: var(--kertas-ink-muted);
   --ink-subtle: var(--kertas-ink-subtle);
   --color-text-muted: var(--kertas-ink-muted);
-  --topbar-fg: var(--kertas-ink);
 
   --bd: var(--kertas-rule);
   --border: var(--kertas-rule);
-  --row-border: var(--kertas-rule-light);
   --color-border: var(--kertas-rule);
   --color-border-light: var(--kertas-rule-light);
   --color-slate-200: var(--kertas-rule-light);
   --color-slate-300: var(--kertas-rule);
   --color-slate-500: var(--kertas-ink-muted);
-  --color-slate-600: var(--kertas-ink-body);
 
   /* Aksen utama: hijau buku kas menggantikan biru */
   --blue: var(--kertas-green);
@@ -120,7 +115,6 @@
   --row-hover: #ece4d2;
 
   /* Sidebar terang */
-  --sidebar-fg: var(--kertas-ink-body);
   --sidebar-fg-muted: var(--kertas-ink-muted);
   --sidebar-fg-hover: var(--kertas-ink);
   --sidebar-fg-active: var(--kertas-green);
@@ -135,7 +129,6 @@
   --shadow-md: none;
   --shadow-lg: 0 0 0 1px var(--kertas-rule);
   --shadow-card: none;
-  --shadow-topbar: none;
   --ux-focus: 0 0 0 3px rgba(31, 93, 61, 0.25);
 
   /* Tabel buku besar: kepala bergaris tebal, baris bergaris tipis, tanpa zebra */
