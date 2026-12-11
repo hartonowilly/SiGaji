@@ -3,25 +3,6 @@
 input[type="number"]::-webkit-inner-spin-button,
 input[type="number"]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type="number"]{-moz-appearance:textfield}
-:root{
-  --blue:#1a56a0;--blue-dark:#0d3d7a;--blue-light:#3b82f6;
-  --bll:#e8f0fb;--bdk:var(--blue-dark);--gr:#2d6a0a;--grb:#e8f4de;
-  --am:#7d4800;--amb:#fef3e2;--rd:#9b2121;--rdb:#fdeaea;
-  --bd:#dde1e9;--tx:#1e2330;--ink:var(--tx);--bg:#f4f5f8;--wh:#fff;
-  --muted:#6b7280;--sidebar:#1e2330;--surface:#fff;--surface-2:#f8fafc;
-  --radius-sm:8px;--radius-md:12px;--ease:cubic-bezier(0.4,0,0.2,1);
-  --pu:#5b21b6;--pul:#f5f0ff;--pub:#c4b5fd;
-  --indigo:#2563eb;--indigo-ink:#1d4ed8;
-  --ink-body:#374151;--ink-subtle:#9ca3af;
-  --warn-border:#f5a623;--success-border:#b3d98f;
-  --row-hover:#f8f9fc;--row-border:#f3f4f6;
-  /* Tinggi fluid — ikut resize browser tanpa JS; JS hanya override di mobile keyboard */
-  --sigaji-app-height:100vh;
-  --sigaji-app-height:100dvh;
-}
-@supports (height:100svh){
-  :root{--sigaji-app-height:100svh}
-}
 html{width:100%;max-width:100%;height:100%;overflow-x:hidden}
 body{font-family:var(--font,'Segoe UI',system-ui,sans-serif);background:var(--bg);color:var(--tx);font-size:13px;line-height:1.5;min-height:100%;width:100%;max-width:100%;overflow-x:hidden}
 #login{display:flex;align-items:center;justify-content:center;min-height:100vh;background:linear-gradient(135deg,var(--color-primary-dark),var(--color-primary) 60%,#2e7fc1)}
@@ -37,14 +18,9 @@ body{font-family:var(--font,'Segoe UI',system-ui,sans-serif);background:var(--bg
 .fg input:focus,.fg select:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,160,.12)}
 #sp-pph-lama-tanya label{display:flex;align-items:flex-start;gap:.35rem;text-transform:none;letter-spacing:0;font-size:13px;font-weight:500;color:var(--ink);margin:0 0 .4rem}
 #sp-pph-lama-tanya input{width:16px;height:16px;min-width:16px;padding:0;border:0;border-radius:0;box-shadow:none;background:transparent;flex:0 0 auto;accent-color:var(--blue)}
-.btn{padding:8px 16px;border:none;border-radius:var(--radius-sm);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .15s}
-.btn-p{background:var(--blue);color:var(--on-primary,var(--wh))}.btn-p:hover{background:var(--blue-dark);color:var(--on-primary,var(--wh))}
-.btn-g{background:var(--gr);color:var(--wh)}.btn-g:hover{background:#1e4a07}
-.btn-r{background:var(--rd);color:var(--wh)}.btn-r:hover{background:#7a1a1a}
-.btn-a{background:var(--am);color:var(--wh)}.btn-a:hover{background:#5a3400}
-.btn-pu{background:var(--pu);color:var(--wh)}.btn-pu:hover{background:#4c1d95}
-.btn-out{background:transparent;border:1.5px solid var(--bd);color:var(--ink-body)}.btn-out:hover{border-color:var(--ink-subtle);background:#f9fafb}
-.btn-sm{padding:5px 11px;font-size:11px}.btn-xs{padding:3px 8px;font-size:10px;font-weight:700}
+/* Ukuran tombol. Tampilan (warna, sudut, bayangan) di sigaji-ui-enhance.css blok GLASS UI. */
+.btn{padding:8px 16px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn-sm{padding:6px 12px;font-size:11px}.btn-xs{padding:3px 8px;font-size:10px}
 .btn-full{width:100%}
 .chip-login{display:inline-block;padding:3px 10px;background:var(--color-primary-subtle);color:var(--blue);border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;margin:2px;border:none;font-family:inherit}
 /* App-shell: tinggi fluid (100dvh/svh). JS hanya set --sigaji-app-height px saat keyboard mobile. */
@@ -203,7 +179,6 @@ tr:hover td{background:var(--row-hover)}
 .thr-badge{display:inline-block;padding:2px 8px;background:var(--color-purple-muted);color:var(--color-purple);border-radius:20px;font-size:10px;font-weight:700;border:1px solid var(--color-purple-border)}
 
 /* ── Ponsel / tablet (drawer — class .sigaji-mobile-nav dari JS) ── */
-:root{--topbar-h:52px}
 .nav-drawer-btn{display:none}
 .nav-backdrop{display:none}
 html.sigaji-nav-open,html.sigaji-nav-open body{overflow:hidden;touch-action:none}
@@ -253,7 +228,7 @@ html.sigaji-mobile-nav .uname{max-width:100px;overflow:hidden;text-overflow:elli
   .fg3{grid-template-columns:1fr 1fr}
 }
 @media (max-width:900px){
-  .btn-sm{padding:7px 12px;font-size:11px;min-height:36px}
+  .btn-sm{min-height:36px}
   .sg4{grid-template-columns:repeat(2,1fr);gap:6px}
   .fg2,.fg3{grid-template-columns:1fr}
   .sv{font-size:16px}

@@ -1,15 +1,7 @@
 /**
  * SiGaji UI — payroll-grade design system (load after styles.css)
- * Font: dimuat via <link> di index; --font di sigaji-tokens.css
+ * Font: dimuat via <link> di index; --font dan token lain di sigaji-tokens.css
  */
-:root {
-  --ink-muted: #64748b;
-  --border: rgba(15, 23, 42, 0.08);
-  --radius-lg: 16px;
-  --radius-xl: 22px;
-  --sidebar-bg: linear-gradient(180deg, #1e293b 0%, #0f172a 100%);
-  --content-bg: var(--color-bg-content, #eef1f6);
-}
 
 body {
   font-family: var(--font);
@@ -521,40 +513,6 @@ tbody tr:last-child td {
   color: var(--blue);
   background: var(--wh);
   box-shadow: var(--shadow-sm);
-}
-
-/* ── Buttons ── */
-.btn {
-  border-radius: var(--radius-md);
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  transition: transform 0.12s var(--ease), box-shadow 0.15s, background 0.15s, border-color 0.15s;
-}
-.btn-p {
-  background: linear-gradient(180deg, #1d5bb8 0%, var(--blue) 100%);
-  box-shadow: 0 2px 10px rgba(26, 86, 160, 0.3);
-}
-.btn-p:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 18px rgba(26, 86, 160, 0.38);
-}
-.btn-g {
-  background: linear-gradient(180deg, #3d8c1a 0%, var(--color-success) 100%);
-  box-shadow: 0 2px 8px rgba(45, 106, 10, 0.25);
-}
-.btn-out {
-  border-color: var(--color-slate-300);
-  color: var(--table-head-color);
-  background: var(--wh);
-}
-.btn-out:hover {
-  border-color: var(--blue);
-  color: var(--blue);
-  background: var(--color-surface-elevated);
-}
-.btn-sm {
-  border-radius: var(--radius-sm);
-  padding: 6px 12px;
 }
 
 /* Search */

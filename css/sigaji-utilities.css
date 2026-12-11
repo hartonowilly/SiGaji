@@ -1,14 +1,7 @@
 /**
  * SiGaji utilities — spacing, typography, surfaces (ganti inline style).
- * Pakai var() dari styles.css agar tema dark/brand ikut.
+ * Pakai var() dari sigaji-tokens.css agar tema ikut.
  */
-:root {
-  --pu: var(--color-purple);
-  --pul: var(--color-purple-bg);
-  --pub: var(--color-purple-border);
-  --warn-border: var(--color-warning-border);
-  --success-border: var(--color-success-border);
-}
 
 /* display */
 /* Tanpa !important agar inline style & .pg.active / .master-tab-panel-active bisa menampilkan panel */
