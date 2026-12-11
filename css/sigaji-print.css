@@ -3,10 +3,9 @@
  * Melengkapi export PDF; sembunyikan chrome aplikasi.
  */
 @media print {
-  /* Cetak selalu hitam di atas putih, apa pun tema layar (Gelap/Buku Kas memetakan
+  /* Cetak selalu hitam di atas putih, apa pun tema layar (Paper memetakan
      --wh ke permukaan gelap/krem — jangan ikut ke kertas). */
   html,
-  html[data-theme='dark'],
   html[data-theme='brand'],
   html[data-theme='kertas'],
   html[data-theme='siang'] {
@@ -63,7 +62,7 @@
     color: #000 !important;
   }
 
-  /* Komponen yang di tema Gelap/PT menulis warna literal per komponen (bukan lewat token) */
+  /* Komponen yang di tema Default menulis warna literal per komponen (bukan lewat token) */
   .card,
   .sc,
   .sc-kpi,

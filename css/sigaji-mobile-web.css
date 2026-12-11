@@ -1010,9 +1010,6 @@ html.sigaji-mobile-nav .sigaji-mobile-bottom-nav {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
-html[data-theme='dark'].sigaji-mobile-nav .sigaji-mobile-bottom-nav {
-  background: rgba(15, 23, 42, 0.94);
-}
 html.sigaji-mobile-nav .sigaji-mobile-bottom-nav[hidden] {
   display: none !important;
 }
