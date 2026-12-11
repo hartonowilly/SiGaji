@@ -39,11 +39,11 @@
   --amb: #fef3e2;
   --rd: #9b2121;
   --rdb: #fdeaea;
-  --pu: var(--color-purple);
-  --pul: var(--color-purple-bg);
-  --pub: var(--color-purple-border);
-  --warn-border: var(--color-warning-border);
-  --success-border: var(--color-success-border);
+  --pu: #5b21b6;
+  --pul: #f5f0ff;
+  --pub: #c4b5fd;
+  --warn-border: #f5a623;
+  --success-border: #b3d98f;
 
   --row-hover: #f8f9fc;
   --row-border: #f3f4f6;
@@ -105,7 +105,7 @@
   --color-bg: var(--bg);
   --color-bg-content: #eef1f6;
   --sigaji-sidebar-w: 228px;
-  --content-bg: var(--color-bg-content, #eef1f6);
+  --content-bg: var(--color-bg-content);
 
   --color-primary-border: #c5d9f5;
   --color-success-border: var(--success-border, #b3d98f);
@@ -344,7 +344,8 @@
   --color-primary-subtle: color-mix(in srgb, var(--ux-accent) 14%, white);
   /* Isi penggajian tetap kertas putih — aksen PT hanya di kop/sidebar, jangan semprot tabel */
   --color-bg: var(--bg);
-  --color-bg-content: var(--content-bg);
+  --sidebar: color-mix(in srgb, var(--ux-accent-dark) 78%, #0b1220);
+  --sidebar-bg: var(--sidebar);
   --color-primary-border: color-mix(in srgb, var(--ux-accent) 35%, white);
   --topbar-fg: #1e2330;
   --cell-money-color: #0f172a;
