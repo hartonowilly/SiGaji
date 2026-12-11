@@ -135,7 +135,6 @@
 [data-theme='siang'] .llogo h1 {
   background: none;
   -webkit-text-fill-color: var(--siang-ink);
-  color: var(--siang-ink);
 }
 
 [data-theme='siang'] .topbar {

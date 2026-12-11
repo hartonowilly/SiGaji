@@ -205,67 +205,12 @@
   --cell-money-color: #0f172a;
   --cell-neto-color: #166534;
   --cell-deduction-color: #991b1b;
-}
-
-[data-theme='brand'] body,
-[data-theme='brand'] .content {
-  background: var(--content-bg) !important;
-  color: var(--tx);
-}
-
-[data-theme='brand'] .topbar,
-.topbar.topbar--brand-accent {
-  background: color-mix(in srgb, var(--ux-accent) 12%, white) !important;
-  border-bottom: 3px solid var(--ux-accent, #1a56a0) !important;
-  color: var(--tx, #1e2330) !important;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06) !important;
-}
-
-[data-theme='brand'] .topbar .alogo,
-.topbar.topbar--brand-accent .alogo {
-  color: var(--ux-accent-dark, #0d3d7a) !important;
-}
-
-[data-theme='brand'] .topbar .uname,
-.topbar.topbar--brand-accent .uname,
-[data-theme='brand'] .topbar .sync-status,
-[data-theme='brand'] .topbar .save-ind {
-  color: var(--tx, #1e2330) !important;
-}
-
-[data-theme='brand'] .topbar .rbadge,
-.topbar.topbar--brand-accent .rbadge {
-  color: var(--ux-accent-dark, #0d3d7a);
-  background: #fff;
-  border: 1px solid var(--color-primary-border, #c5d9f5);
-}
-
-[data-theme='brand'] .topbar .toolbar-select,
-[data-theme='brand'] .topbar .ui-pref-sel {
-  background: #fff;
-  border-color: color-mix(in srgb, var(--ux-accent) 28%, #dde1e9);
-  color: var(--tx);
-}
-
-[data-theme='brand'] .btn-p,
-[data-theme='brand'] .av {
-  background: var(--ux-accent);
-  color: var(--on-primary, #fff);
-}
-
-[data-theme='brand'] .btn-p:hover {
-  background: var(--ux-accent-dark);
-  color: var(--on-primary, #fff);
-}
-
-[data-theme='brand'] .ni.active {
-  background: color-mix(in srgb, var(--ux-accent) 32%, transparent);
-  color: #f8fafc;
-  border-left-color: color-mix(in srgb, var(--ux-accent) 55%, white);
-}
-
-[data-theme='brand'] .periode-pill {
-  background: #fff;
-  color: var(--ux-accent-dark);
-  border-color: var(--color-primary-border);
+  /* Kulit kantor: sudut siku, garis tegas, tanpa bayangan */
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-md: 2px;
+  --border: #c5cdd8;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-card: none;
 }

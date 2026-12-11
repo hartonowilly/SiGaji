@@ -2498,10 +2498,6 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   transform: translateY(-1px);
   box-shadow: 0 9px 24px -6px color-mix(in srgb, var(--blue) 60%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
-[data-theme='brand'] .btn-p {
-  background: var(--ux-accent, var(--blue));
-  color: var(--on-primary, var(--wh));
-}
 .btn-g {
   background: linear-gradient(155deg, rgba(74, 160, 40, 0.96), rgba(45, 106, 10, 0.92));
   color: var(--wh);
@@ -2557,14 +2553,10 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
    Terang tetap kaca (aturan di atas).
    Warna PT = kantor: sudut siku, garis tegas, tombol datar, tabel kertas.
    ══ */
-[data-theme='brand'] {
-  --radius-lg: 3px;
-  --radius-xl: 3px;
-  --radius-md: 2px;
-  --border: #c5cdd8;
-  --shadow-sm: none;
-  --shadow-md: none;
-  --shadow-card: none;
+[data-theme='brand'] body,
+[data-theme='brand'] .content {
+  background: #e6ebf1 !important;
+  color: var(--tx);
 }
 
 [data-theme='brand'] .btn,
@@ -2587,8 +2579,13 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
 
 [data-theme='brand'] .btn-p {
   background: var(--blue);
+  color: var(--on-primary, var(--wh));
   border: 1px solid transparent;
   box-shadow: none;
+}
+[data-theme='brand'] .btn-p:hover {
+  background: var(--ux-accent-dark);
+  color: var(--on-primary, #fff);
 }
 [data-theme='brand'] .btn-g { background: #166534; box-shadow: none; border-color: transparent; }
 [data-theme='brand'] .btn-r { background: #991b1b; box-shadow: none; border-color: transparent; }
@@ -2623,7 +2620,34 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
 .topbar.topbar--brand-accent {
   background: var(--wh) !important;
   border-bottom: 4px solid var(--ux-accent, var(--color-primary)) !important;
+  color: var(--tx, #1e2330) !important;
   box-shadow: none !important;
+}
+[data-theme='brand'] .topbar .alogo,
+.topbar.topbar--brand-accent .alogo {
+  color: var(--ux-accent-dark, #0d3d7a) !important;
+}
+[data-theme='brand'] .topbar .uname,
+.topbar.topbar--brand-accent .uname,
+[data-theme='brand'] .topbar .sync-status,
+[data-theme='brand'] .topbar .save-ind {
+  color: var(--tx, #1e2330) !important;
+}
+[data-theme='brand'] .topbar .rbadge,
+.topbar.topbar--brand-accent .rbadge {
+  color: var(--ux-accent-dark, #0d3d7a);
+  background: #fff;
+  border: 1px solid var(--color-primary-border, #c5d9f5);
+}
+[data-theme='brand'] .topbar .toolbar-select,
+[data-theme='brand'] .topbar .ui-pref-sel {
+  background: #fff;
+  border-color: color-mix(in srgb, var(--ux-accent) 28%, #dde1e9);
+  color: var(--tx);
+}
+[data-theme='brand'] .periode-pill {
+  color: var(--ux-accent-dark);
+  border-color: var(--color-primary-border);
 }
 [data-theme='brand'] .periode-pill,
 .topbar.topbar--brand-accent .periode-pill {
@@ -2653,10 +2677,11 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
 [data-theme='brand'] .inp-bordered {
   border-radius: 2px;
 }
-[data-theme='brand'] .av { border-radius: 2px; box-shadow: none; }
-[data-theme='brand'] body,
-[data-theme='brand'] .content {
-  background: #e6ebf1 !important;
+[data-theme='brand'] .av {
+  background: var(--ux-accent);
+  color: var(--on-primary, #fff);
+  border-radius: 2px;
+  box-shadow: none;
 }
 
 /* Ikon garis di tab, judul, dan tombol — satu ukuran dengan sidebar */

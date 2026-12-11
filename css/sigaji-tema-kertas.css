@@ -188,7 +188,6 @@
 }
 [data-theme='kertas'] .content {
   font-size: 13.5px;
-  color: var(--kertas-ink);
 }
 
 /* Judul & angka: ini yang paling membedakan tema */
@@ -284,7 +283,6 @@
   -webkit-text-fill-color: var(--kertas-ink);
   color: var(--kertas-ink);
   font-size: 2.1rem;
-  font-weight: 600;
   font-style: italic;
 }
 [data-theme='kertas'] .login-tagline,
@@ -553,7 +551,6 @@ html[data-theme='kertas'].sigaji-mobile-nav .sigaji-mobile-drawer-head {
   font-size: 1.55rem;
 }
 [data-theme='kertas'] .sv-money {
-  font-family: var(--font-mono);
   font-weight: 600;
   font-size: 1.1rem !important;
 }
@@ -880,9 +877,6 @@ html[data-theme='kertas'].sigaji-mobile-nav .sigaji-mobile-drawer-head {
 [data-theme='kertas'] .period-sticky-label,
 [data-theme='kertas'] .period-sticky-meta {
   color: var(--kertas-ink-muted);
-}
-[data-theme='kertas'] .period-sticky-chip {
-  border-radius: 2px;
 }
 
 /* ── Panel geser, modal, toast ── */
