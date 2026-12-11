@@ -19,6 +19,7 @@
     "test:visual:update": "node tests/visual/screenshot.mjs --update",
     "test:visual:style": "node tests/visual/style-diff.mjs",
     "css:dead": "node scripts/css-dead-decl.mjs",
+    "check:css-dead": "node scripts/css-dead-decl.mjs --check",
     "test:all": "node tests/run-payroll-tests.mjs && node tests/cuti-tracking.test.mjs && node tests/converter-bank.test.mjs",
     "lint": "eslint js tests --no-warn-ignored",
     "lint:ratchet": "node scripts/lint-ratchet.js",
@@ -26,7 +27,7 @@
     "lint:payroll": "eslint js/modules/app-core.js js/modules/app-hr-tunjvar.js",
     "typecheck:payroll": "tsc -p js/types/tsconfig.payroll.json",
     "check:payroll": "npm test && npm run lint:payroll && npm run typecheck:payroll",
-    "check:quality": "npm run check:payroll && npm run test:cuti && npm run test:converter && npm run lint && npm run lint:ratchet && npm run check:assemble",
+    "check:quality": "npm run check:payroll && npm run test:cuti && npm run test:converter && npm run lint && npm run lint:ratchet && npm run check:assemble && npm run check:css-dead",
     "install:hooks": "node scripts/install-git-hooks.js",
     "prepare": "node scripts/install-git-hooks.js"
   },

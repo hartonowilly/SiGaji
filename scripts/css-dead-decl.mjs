@@ -6,11 +6,17 @@
  *   node scripts/css-dead-decl.mjs                  laporan
  *   node scripts/css-dead-decl.mjs --apply          buang (lalu wajib cek tests/visual)
  *   node scripts/css-dead-decl.mjs --files=styles   batasi file sumber
+ *   node scripts/css-dead-decl.mjs --check          gagal (exit 1) bila ada; dipakai check:quality
  */
 import fs from 'node:fs';
 
-const ORDER = ['sigaji-tokens', 'styles', 'ui-refresh', 'sigaji-utilities', 'sigaji-ui-enhance', 'sigaji-table', 'sigaji-components', 'sigaji-tema-kertas', 'sigaji-tema-siang', 'sigaji-print', 'sigaji-mobile-web'];
+const ORDER = [...fs.readFileSync('index.template.html', 'utf8').matchAll(/<link[^>]+href="\/?css\/([\w.-]+)\.css/g)].map((m) => m[1]);
+if (!ORDER.length) {
+  console.error('css-dead: tidak ada <link href="/css/*.css"> di index.template.html');
+  process.exit(1);
+}
 const APPLY = process.argv.includes('--apply');
+const CHECK = process.argv.includes('--check');
 const ONLY = (process.argv.find((a) => a.startsWith('--files=')) || '').slice(8).split(',').filter(Boolean);
 const MODERN = /color-mix|\b\d*\.?\d+(s|d|l)v[hwib]\b|\bs?d?vh\b|:has\(|@container|light-dark|oklch|oklab/;
 
@@ -128,6 +134,10 @@ for (const x of dead) {
   (byFile[x.r.file] = byFile[x.r.file] || []).push(x);
 }
 console.log('\n' + dead.length + ' deklarasi mati');
+if (CHECK && dead.length) {
+  console.error('css-dead: deklarasi di atas selalu ditimpa aturan yang lebih belakang. Buang (npm run css:dead -- --apply) lalu cek npm run test:visual.');
+  process.exit(1);
+}
 
 if (APPLY) {
   for (const [f, list] of Object.entries(byFile)) {
