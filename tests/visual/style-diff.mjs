@@ -103,6 +103,9 @@ async function openApp(browser, port, theme, vp) {
   const page = await ctx.newPage();
   await page.clock.setFixedTime(FIXED_NOW);
   await page.goto('http://127.0.0.1:' + port + '/?e2e=1', { waitUntil: 'load' });
+  await page.waitForFunction(function () {
+    return typeof enterAppWithUser === 'function' && typeof perusahaan !== 'undefined';
+  });
   await page.evaluate(function ([skipSel, ignoreVars, motion]) {
     if (!motion) {
       var st = document.createElement('style');
