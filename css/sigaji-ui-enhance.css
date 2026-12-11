@@ -748,12 +748,6 @@ html[data-sigaji-cloud-loading='1'] #app .content {
   gap: 0.35rem;
   margin-top: 0.35rem;
 }
-.ab-mobile-stat {
-  font-size: 10px;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 6px;
-}
 .ab-mobile-days {
   display: flex;
   gap: 0.35rem;
@@ -1141,13 +1135,8 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   background: var(--wh);
   text-align: left;
   cursor: pointer;
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
   font-family: inherit;
   width: 100%;
-}
-.dac:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
 }
 .dac-icon { font-size: 1.35rem; line-height: 1; flex-shrink: 0; }
 .dac-desc { font-size: 11px; color: var(--color-text-muted); margin-top: 0.15rem; line-height: 1.4; }
@@ -1710,7 +1699,6 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  transition: box-shadow 0.2s ease, opacity 0.15s;
 }
 .bento-widget[data-col="12"] { grid-column: span 12; }
 .bento-widget[data-col="8"] { grid-column: span 8; }

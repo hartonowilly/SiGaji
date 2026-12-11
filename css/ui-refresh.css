@@ -231,16 +231,11 @@ body {
 
 /* ── Cards ── */
 .card {
-  border-radius: var(--radius-lg);
   border: 1px solid var(--border);
   padding: 1.2rem 1.35rem;
   margin-bottom: 1.1rem;
   box-shadow: var(--shadow-sm);
   background: var(--surface);
-  transition: box-shadow 0.2s var(--ease);
-}
-.card:hover {
-  box-shadow: var(--shadow-md);
 }
 .ct {
   font-size: 0.92rem;
@@ -266,16 +261,11 @@ body {
   border: 1px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  transition: transform 0.2s var(--ease), box-shadow 0.2s;
   position: relative;
   overflow: visible;
 }
 .sc-kpi::before {
   display: none;
-}
-.sc-kpi:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-md);
 }
 .sc-kpi-icon {
   flex-shrink: 0;
@@ -486,7 +476,6 @@ tbody tr:last-child td {
   flex-wrap: wrap;
 }
 .tab {
-  border-radius: var(--radius-sm);
   margin-bottom: 0;
   border-bottom: none;
   padding: 9px 18px;
@@ -523,16 +512,13 @@ tbody tr:last-child td {
 
 /* Info & badges */
 .info-box {
-  border-radius: var(--radius-md);
   border-left-width: 4px;
   font-size: 0.82rem;
-  line-height: 1.5;
 }
 .bdg {
   padding: 4px 10px;
   font-weight: 600;
   font-size: 0.68rem;
-  letter-spacing: 0.02em;
   border-radius: 999px;
 }
 
@@ -706,9 +692,6 @@ button:focus-visible,
    ═══════════════════════════════════════════════════════════ */
 
 /* Transisi halaman */
-.pg.active {
-  animation: sigajiPgIn 0.38s var(--ease) both;
-}
 @keyframes sigajiPgIn {
   from {
     opacity: 0;

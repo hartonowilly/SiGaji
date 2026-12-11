@@ -9,6 +9,7 @@
  *       --pseudo-sel=".btn,.ni"                   elemen lain yang dipaksa (default .btn)
  *   npm run test:visual:style -- --ignore-vars    abaikan custom property (--x)
  *   npm run test:visual:style -- --viewports=desktop,tablet,hp   (default desktop,hp)
+ *   npm run test:visual:style -- --motion         hanya transition/animation (mode biasa mematikannya)
  *
  * Ref di-checkout sebagai git worktree di folder temp (dipakai ulang per commit).
  */
@@ -31,6 +32,7 @@ const PSEUDO = arg('pseudo', '');
 const PSEUDO_SEL = arg('pseudo-sel', '.btn');
 /** Lewati custom property (--x): berguna saat token sengaja diubah, agar yang terlihat hanya efek render. */
 const IGNORE_VARS = process.argv.includes('--ignore-vars');
+const MOTION = process.argv.includes('--motion');
 const VIEWPORTS = {
   desktop: { viewport: { width: 1280, height: 800 } },
   tablet: { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true },
@@ -77,10 +79,12 @@ async function openApp(browser, port, theme, vp) {
   const page = await ctx.newPage();
   await page.clock.setFixedTime(FIXED_NOW);
   await page.goto('http://127.0.0.1:' + port + '/?e2e=1', { waitUntil: 'load' });
-  await page.evaluate(function ([skipSel, ignoreVars]) {
-    var st = document.createElement('style');
-    st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
-    document.head.appendChild(st);
+  await page.evaluate(function ([skipSel, ignoreVars, motion]) {
+    if (!motion) {
+      var st = document.createElement('style');
+      st.textContent = '*,*::before,*::after{transition:none!important;animation:none!important}';
+      document.head.appendChild(st);
+    }
     var people = [];
     for (var i = 1; i <= 4; i++) {
       people.push({
@@ -120,11 +124,11 @@ async function openApp(browser, port, theme, vp) {
         var cs = getComputedStyle(el);
         var parts = [];
         for (var i = 0; i < cs.length; i++) {
-          if (/^(transition|animation)/.test(cs[i])) continue;
+          if (/^(transition|animation)/.test(cs[i]) !== motion) continue;
           if (ignoreVars && cs[i].startsWith('--')) continue;
           parts.push(cs[i] + ':' + cs.getPropertyValue(cs[i]));
         }
-        ['::before', '::after'].forEach(function (pseudo) {
+        (motion ? [] : ['::before', '::after']).forEach(function (pseudo) {
           var ps = getComputedStyle(el, pseudo);
           if (ps.content && ps.content !== 'none' && ps.content !== 'normal') {
             parts.push(pseudo + ':' + ps.content + '|' + ps.backgroundColor + '|' + ps.color + '|' + ps.width + '|' + ps.border);
@@ -144,7 +148,7 @@ async function openApp(browser, port, theme, vp) {
       window.__styleEls = all;
       return hashes;
     };
-  }, [SKIP_SEL, IGNORE_VARS]);
+  }, [SKIP_SEL, IGNORE_VARS, MOTION]);
   return { ctx: ctx, page: page, cdp: null };
 }
 
@@ -286,7 +290,7 @@ try {
 }
 
 const secs = Math.round((Date.now() - t0) / 1000);
-const what = PSEUDO ? ' (:' + PSEUDO + ' dipaksa di ' + PSEUDO_SEL + ')' : '';
+const what = (PSEUDO ? ' (:' + PSEUDO + ' dipaksa di ' + PSEUDO_SEL + ')' : '') + (MOTION ? ' (transition/animation)' : '');
 if (total) {
   console.log(report.join('\n'));
   console.error('\nstyle-diff vs ' + REF + ' (' + ref.sha + ')' + what + ': ' + total + ' beda. * = penyebab (bukan sekadar geometri). ' + secs + ' dtk');
