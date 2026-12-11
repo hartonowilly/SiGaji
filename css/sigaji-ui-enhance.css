@@ -1815,7 +1815,6 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   list-style: disc;
 }
 .narrative-abs-list li { margin-bottom: 0.15rem; }
-[data-theme="dark"] .narrative-warn { color: #fbbf24; }
 .ui-pref-sel { max-width: 148px; font-size: 11px; padding: 4px 8px; }
 
 .period-timeline-bar {
@@ -1980,43 +1979,6 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   border-radius: 8px;
 }
 
-/* Dark theme */
-[data-theme="dark"] {
-  --bento-surface: #1e293b;
-  --bento-surface-2: #0f172a;
-  --bento-border: #334155;
-  --bento-ink: var(--table-head-bg);
-  --bento-muted: #94a3b8;
-  --content-bg: #0f172a;
-}
-[data-theme="dark"] .bento-widget,
-[data-theme="dark"] .card,
-[data-theme="dark"] .period-chrome,
-[data-theme="dark"] .period-timeline-bar,
-[data-theme="dark"] .period-sticky-bar {
-  background: #1e293b;
-  border-color: #334155;
-  color: var(--color-slate-200);
-}
-[data-theme="dark"] .ptl-year-sel,
-[data-theme="dark"] .ptl-year-btn {
-  background: #0f172a;
-  border-color: #334155;
-  color: var(--color-slate-200);
-}
-[data-theme="dark"] .topbar {
-  background: #1e293b !important;
-  border-color: #334155 !important;
-  color: var(--color-slate-200) !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-[data-theme="dark"] .topbar .alogo { color: #60a5fa !important; }
-[data-theme="dark"] .topbar .uname { color: var(--color-slate-200); }
-[data-theme="dark"] .sidebar { filter: brightness(0.95); }
-[data-theme="dark"] .wf-explain-panel { background: #1e293b; }
-[data-theme="dark"] .sigaji-tour-popover { background: #1e293b; color: var(--color-slate-200); }
-
 /* Brand theme — topbar di sigaji-tokens.css */
 [data-theme="brand"] .ptl-item.active { background: var(--ux-accent, var(--blue)); }
 
@@ -2078,10 +2040,6 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
 }
 
 /* ══ Polish v11.5 — topbar, bento, halaman ══ */
-[data-theme='dark'] .topbar {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
 .sigaji-build-chip {
   font-size: 9px;
   font-weight: 800;
@@ -2092,11 +2050,6 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   color: var(--color-primary);
   border: 1px solid rgba(26, 86, 160, 0.2);
   font-family: ui-monospace, monospace;
-}
-[data-theme="dark"] .sigaji-build-chip {
-  background: rgba(96, 165, 250, 0.12);
-  color: #93c5fd;
-  border-color: rgba(96, 165, 250, 0.25);
 }
 [data-theme="brand"] .sigaji-build-chip,
 .topbar.topbar--brand-accent .sigaji-build-chip {
@@ -2222,10 +2175,6 @@ tr.sigaji-orang-flash td {
   box-shadow: 0 24px 64px rgba(15, 23, 42, 0.22);
   overflow: hidden;
   border: 1px solid rgba(15, 23, 42, 0.08);
-}
-[data-theme="dark"] .sigaji-cmdk-panel {
-  background: #1e293b;
-  border-color: rgba(255, 255, 255, 0.08);
 }
 .sigaji-cmdk-input {
   width: 100%;
@@ -2438,16 +2387,11 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   font-size: 11px;
   padding: 4px 8px;
 }
-[data-theme="dark"] .sigaji-cabang-lbl { color: #94a3b8; }
 
 .sigaji-cabang-sel-active {
   border-color: var(--color-primary) !important;
   background: var(--color-primary-subtle);
   font-weight: 700;
-}
-[data-theme="dark"] .sigaji-cabang-sel-active {
-  background: #1e3a5f;
-  border-color: #60a5fa !important;
 }
 
 .sigaji-branch-workspace-banner {
@@ -2473,17 +2417,6 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   border-radius: 6px;
   font-size: 11px;
   color: #92400e;
-}
-[data-theme="dark"] .sigaji-branch-ws-inner {
-  background: #1e293b;
-  border-color: #334155;
-  border-left-color: #60a5fa;
-}
-[data-theme="dark"] .sigaji-branch-ws-desc { color: var(--color-slate-300); }
-[data-theme="dark"] .sigaji-branch-ws-empty {
-  background: #422006;
-  border-color: #b45309;
-  color: #fcd34d;
 }
 
 .sigaji-cabang-cards {
@@ -2512,13 +2445,8 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
 #m-mutasi-cabang input[type="date"] { width: 100%; }
 #sp-cabang-row .fl { width: 100%; }
 #sp-cabang-row select { min-width: 0; }
-[data-theme="dark"] .sigaji-cabang-card {
-  background: #1e293b;
-  border-color: #334155;
-}
-[data-theme="dark"] .sigaji-cabang-card-head { border-bottom-color: #334155; }
 
-/* Banner periode aktif (master) — teks putih eksplisit, tidak pakai --wh (dark theme) */
+/* Banner periode aktif (master) — teks putih eksplisit, tidak pakai --wh */
 .pb,
 #pb-master > .pb {
   background: linear-gradient(120deg, #071525 0%, #0c2340 28%, var(--color-primary-dark) 52%, var(--color-primary) 78%, var(--indigo) 100%) !important;
@@ -2574,9 +2502,6 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   background: var(--ux-accent, var(--blue));
   color: var(--on-primary, var(--wh));
 }
-[data-theme='dark'] .btn-p {
-  color: var(--wh);
-}
 .btn-g {
   background: linear-gradient(155deg, rgba(74, 160, 40, 0.96), rgba(45, 106, 10, 0.92));
   color: var(--wh);
@@ -2623,18 +2548,6 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   -webkit-backdrop-filter: none;
 }
 
-/* Dark theme: frosted gelap untuk tombol sekunder */
-[data-theme="dark"] .btn-out {
-  background: rgba(30, 41, 59, 0.5);
-  border-color: rgba(255, 255, 255, 0.14);
-  color: var(--color-slate-200);
-}
-[data-theme="dark"] .btn-out:hover {
-  background: rgba(51, 65, 85, 0.65);
-  border-color: rgba(96, 165, 250, 0.5);
-  color: #93c5fd;
-}
-
 /* Hormati preferensi gerak minim */
 @media (prefers-reduced-motion: reduce) {
   .btn, .btn:hover, .btn:active { transform: none; }
@@ -2642,14 +2555,8 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
 
 /* ══ Kulit tema ══
    Terang tetap kaca (aturan di atas).
-   Gelap = padat: permukaan solid, sudut sedang, tanpa blur.
    Warna PT = kantor: sudut siku, garis tegas, tombol datar, tabel kertas.
    ══ */
-[data-theme='dark'] {
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-md: 6px;
-}
 [data-theme='brand'] {
   --radius-lg: 3px;
   --radius-xl: 3px;
@@ -2660,51 +2567,34 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   --shadow-card: none;
 }
 
-[data-theme='dark'] .btn,
 [data-theme='brand'] .btn,
-[data-theme='dark'] .topbar,
 [data-theme='brand'] .topbar,
-[data-theme='dark'] .lbox-premium,
 [data-theme='brand'] .lbox-premium {
   backdrop-filter: none !important;
   -webkit-backdrop-filter: none !important;
 }
 
-[data-theme='dark'] .btn,
 [data-theme='brand'] .btn {
   border-radius: var(--radius-md);
   letter-spacing: 0;
   box-shadow: none;
 }
-[data-theme='dark'] .btn:hover,
 [data-theme='brand'] .btn:hover,
-[data-theme='dark'] .btn:active,
 [data-theme='brand'] .btn:active {
   transform: none;
   filter: none;
 }
 
-[data-theme='dark'] .btn-p,
 [data-theme='brand'] .btn-p {
   background: var(--blue);
   border: 1px solid transparent;
   box-shadow: none;
 }
-[data-theme='dark'] .btn-g,
 [data-theme='brand'] .btn-g { background: #166534; box-shadow: none; border-color: transparent; }
-[data-theme='dark'] .btn-r,
 [data-theme='brand'] .btn-r { background: #991b1b; box-shadow: none; border-color: transparent; }
-[data-theme='dark'] .btn-a,
 [data-theme='brand'] .btn-a { background: #92400e; box-shadow: none; border-color: transparent; }
-[data-theme='dark'] .btn-pu,
 [data-theme='brand'] .btn-pu { background: #6d28d9; box-shadow: none; border-color: transparent; }
 
-[data-theme='dark'] .btn-out {
-  background: #1e293b;
-  border: 1px solid var(--table-head-color);
-  box-shadow: none;
-  color: var(--color-slate-200);
-}
 [data-theme='brand'] .btn-out {
   background: var(--wh);
   border: 1px solid #c5cdd8;
@@ -2718,14 +2608,6 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   transform: none;
 }
 
-[data-theme='dark'] .card,
-[data-theme='dark'] .bento-widget,
-[data-theme='dark'] .periode-pill,
-[data-theme='dark'] .ni {
-  border-radius: var(--radius-md);
-}
-[data-theme='dark'] .card:hover,
-[data-theme='dark'] .periode-pill:hover { transform: none; box-shadow: none; }
 
 [data-theme='brand'] .card,
 [data-theme='brand'] .bento-widget,
@@ -3088,24 +2970,6 @@ html:not(.sigaji-mobile-nav) .topbar-logout { display: none; }
   color: var(--color-warning, #92400e);
 }
 .period-todo-chip:hover { border-color: var(--ux-accent, var(--color-primary)); }
-[data-theme='dark'] .period-todo-chip {
-  background: #0f172a;
-  border-color: #475569;
-  color: var(--color-slate-200, #e2e8f0);
-}
-[data-theme='dark'] .period-todo-chip.is-warn {
-  background: rgba(251, 191, 36, 0.12);
-  border-color: rgba(251, 191, 36, 0.45);
-  color: #fcd34d;
-}
-[data-theme='dark'] .topbar .sync-status[data-state='error'] {
-  background: rgba(248, 113, 113, 0.16);
-  color: #fca5a5;
-}
-[data-theme='dark'] .topbar .sync-status[data-state='queued'] {
-  background: rgba(251, 191, 36, 0.14);
-  color: #fcd34d;
-}
 
 /* ══ Angka uang: digit rata di semua tema ══ */
 td.cell-neto,

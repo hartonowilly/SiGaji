@@ -224,12 +224,3 @@
 .btn-email { background: var(--blue); color: var(--wh); }
 .btn-telegram { background: #229ed9; color: var(--wh); }
 .btn-wa { background: #25d366; color: var(--wh); }
-
-/* dark theme overrides */
-[data-theme="dark"] .card-surface-purple { background: #2e1065; border-color: var(--color-purple); color: #e9d5ff; }
-[data-theme="dark"] .card-surface-success { background: #14532d; border-color: #166534; color: #bbf7d0; }
-[data-theme="dark"] .card-surface-warn { background: #451a03; border-color: #92400e; color: #fde68a; }
-[data-theme="dark"] .card-surface-neutral { background: #1e293b; }
-[data-theme="dark"] .pill-warn,
-[data-theme="dark"] .pill-neutral { background: #1e293b; }
-[data-theme="dark"] .text-body { color: var(--color-slate-300); }
