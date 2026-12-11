@@ -37,37 +37,18 @@
 }
 
 /* ── Kartu & KPI ── */
-.card {
-  border-radius: var(--ux-card-radius);
-  transition: box-shadow var(--ux-transition), border-color var(--ux-transition);
-}
 .card:hover {
   box-shadow: 0 4px 18px rgba(15, 23, 42, 0.07);
-}
-.sc-kpi {
-  transition: transform var(--ux-transition), box-shadow var(--ux-transition);
 }
 .sc-kpi:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(26, 86, 160, 0.1);
 }
-.dash-hero {
-  border-radius: var(--ux-card-radius);
-}
 
 /* ── Tab & navigasi ── */
-.tab {
-  min-height: 40px;
-  display: inline-flex;
-  align-items: center;
-  border-radius: 8px 8px 0 0;
-}
 .tab:hover:not(.active) {
   color: var(--blue, var(--color-primary));
   background: rgba(26, 86, 160, 0.05);
-}
-.tabs {
-  scroll-snap-type: x proximity;
 }
 .tabs .tab {
   scroll-snap-align: start;
@@ -89,30 +70,17 @@
 .table-wrap table tbody tr:hover td {
   background: rgba(26, 86, 160, 0.04);
 }
-.bdg {
-  letter-spacing: 0.02em;
-}
-
 /* ── Form lapangan (HRD) ── */
 .fg label {
   font-size: 11px;
   letter-spacing: 0.04em;
 }
-.fg input,
-.fg select,
-.fg textarea {
-  min-height: 40px;
-}
+/* line-height harus di sini (setelah utilities) supaya mengalahkan .leading-normal */
 .info-box {
-  border-radius: 10px;
   line-height: 1.55;
 }
 
 /* ── Toast lebih terlihat ── */
-.toast9.show,
-#toast.show {
-  animation: ux-toast-in 0.28s ease;
-}
 @keyframes ux-toast-in {
   from {
     opacity: 0;
@@ -147,6 +115,9 @@
 
 /* ── Grafik dashboard ── */
 .dash-att-bar-wrap {
+  flex: 1;
+  min-width: 28px;
+  text-align: center;
   cursor: pointer;
   transition: transform 0.15s var(--ease, ease);
 }
@@ -171,11 +142,6 @@
   gap: 6px;
   min-height: 140px;
   padding: 0.5rem 0 0.25rem;
-}
-.dash-att-bar-wrap {
-  flex: 1;
-  min-width: 28px;
-  text-align: center;
 }
 .dash-att-bar {
   background: linear-gradient(180deg, var(--blue-light, var(--color-primary-light)), var(--blue, var(--color-primary)));
@@ -1137,6 +1103,7 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   cursor: pointer;
   font-family: inherit;
   width: 100%;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .dac-icon { font-size: 1.35rem; line-height: 1; flex-shrink: 0; }
 .dac-desc { font-size: 11px; color: var(--color-text-muted); margin-top: 0.15rem; line-height: 1.4; }
@@ -1350,10 +1317,6 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   border-bottom: 2px solid var(--color-slate-300);
   box-shadow: inset 0 -1px 0 rgba(15, 23, 42, 0.04);
 }
-#slide-panel-payroll .spt {
-  cursor: pointer;
-  user-select: none;
-}
 #slide-panel-payroll .spt.active {
   color: var(--color-primary);
   background: rgba(255, 255, 255, 0.72);
@@ -1383,6 +1346,8 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   pointer-events: auto;
 }
 #slide-panel-payroll .spt {
+  cursor: pointer;
+  user-select: none;
   flex: 1 1 calc(20% - 0.3rem);
   min-width: 6.8rem;
   max-width: 100%;
@@ -1699,6 +1664,7 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   display: flex;
   flex-direction: column;
   min-height: 0;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 .bento-widget[data-col="12"] { grid-column: span 12; }
 .bento-widget[data-col="8"] { grid-column: span 8; }
@@ -1925,10 +1891,10 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
 .wf-tip { cursor: help; margin-left: 4px; opacity: 0.7; }
 #wf-explain-overlay.show { display: block !important; z-index: 301; }
 
-.sigaji-explain-btn,
 .sigaji-money-click { cursor: pointer; }
 .sigaji-money-click:hover { text-decoration: underline; text-decoration-style: dotted; }
 .sigaji-explain-btn {
+  cursor: pointer;
   border: 0;
   background: var(--color-blue-50);
   color: var(--indigo-ink);
@@ -2045,9 +2011,6 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   color: var(--ux-accent, var(--color-primary));
   border-color: var(--color-primary-border, var(--color-primary-border));
 }
-.bento-widget {
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
 .bento-widget:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
@@ -2077,9 +2040,6 @@ body[data-pg-cols='lengkap'] th.pg-col-adv {
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-}
-.dac {
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 .dac:hover {
   transform: translateY(-1px);
@@ -2706,12 +2666,6 @@ html.sidebar-collapsed .sidebar-collapse-btn-top {
   color: var(--muted);
 }
 
-.page-actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
 .page-more {
   position: relative;
 }
